@@ -1,0 +1,43 @@
+# systemd unit for running without Docker.
+#
+#   sudo cp deploy/calm-commute.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now calm-commute
+#   sudo systemctl status calm-commute
+#   journalctl -u calm-commute -f
+#
+# Assumes the app lives in /opt/calm-commute with a venv at /opt/calm-commute/.venv
+# and an environment file at /opt/calm-commute/.env (see .env.example).
+
+[Unit]
+Description=Calm Commute Tokyo
+Documentation=https://github.com/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=calm
+Group=calm
+WorkingDirectory=/opt/calm-commute
+EnvironmentFile=/opt/calm-commute/.env
+ExecStart=/opt/calm-commute/.venv/bin/python -m uvicorn app.main:app \
+          --host 127.0.0.1 --port 8000 --workers 2
+Restart=on-failure
+RestartSec=3
+
+# The app only needs to read its own directory and write ./cache.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/calm-commute/cache
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

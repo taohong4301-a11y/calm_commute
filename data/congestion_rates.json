@@ -1,0 +1,47 @@
+{
+  "_meta": {
+    "what": "Peak morning congestion rate (混雑率) by line, most-congested section. 100% = all seats taken plus standing room at straps/doors; higher means progressively denser standing.",
+    "unit": "percent of nominal capacity",
+    "primary_source": "国土交通省 (MLIT) 都市鉄道の混雑率調査結果",
+    "mlit_press_releases": {
+      "FY2025": "https://www.mlit.go.jp/report/press/tetsudo04_hh_000139.html",
+      "FY2024": "https://www.mlit.go.jp/report/press/tetsudo04_hh_000138.html"
+    },
+    "retrieved_via": "https://diagram-traveling.com/railway-congestion-rate-2025/ and /railway-congestion-rate-2024/ (secondary source tabulating the MLIT releases)",
+    "retrieved_on": "2026-12-10",
+    "caveats": [
+      "Each line has its own survey window; there is no single common peak hour.",
+      "Ginza, Marunouchi and Fukutoshin switched to a new automated train-crowding measurement system in FY2024, so their values are not directly comparable with earlier years.",
+      "These are peak-of-peak, most-congested-section figures. The model scales them down by time of day and by position along the line.",
+      "Figures are survey estimates, not live measurements. Never present model output as a measured fact."
+    ]
+  },
+  "lines": {
+    "odpt.Railway:TokyoMetro.Ginza":        {"name_en": "Ginza",        "name_ja": "銀座線",     "section": "Akasaka-mitsuke → Tameike-sanno", "window": "08:00-09:00", "fy2025": 153, "fy2024": 143, "fy2019": 160},
+    "odpt.Railway:TokyoMetro.Marunouchi":   {"name_en": "Marunouchi",   "name_ja": "丸ノ内線",   "section": "Ikebukuro → Myogadani (Ogikubo-bound)", "window": "08:00-09:00", "fy2025": 154, "fy2024": 146, "fy2019": 159,
+                                             "secondary_section": {"section": "Shinjuku → Akasaka-mitsuke (Ikebukuro-bound)", "window": "08:10-09:10", "fy2025": 137, "fy2024": 127, "fy2019": 158}},
+    "odpt.Railway:TokyoMetro.Hibiya":       {"name_en": "Hibiya",       "name_ja": "日比谷線",   "section": "Minami-senju → Ueno", "window": "07:50-08:50", "fy2025": 163, "fy2024": 163, "fy2019": 158},
+    "odpt.Railway:TokyoMetro.Tozai":        {"name_en": "Tozai",        "name_ja": "東西線",     "section": "Nishi-funabashi → Monzen-nakacho (westbound)", "window": "07:50-08:50", "fy2025": 160, "fy2024": 150, "fy2019": 199,
+                                             "secondary_section": {"section": "Takadanobaba → Iidabashi (eastbound)", "window": "08:00-09:00", "fy2025": 104, "fy2024": 110, "fy2019": 130}},
+    "odpt.Railway:TokyoMetro.Chiyoda":      {"name_en": "Chiyoda",      "name_ja": "千代田線",   "section": "Machiya → Nishi-nippori", "window": "07:45-08:45", "fy2025": 150, "fy2024": 148, "fy2019": 179},
+    "odpt.Railway:TokyoMetro.Yurakucho":    {"name_en": "Yurakucho",    "name_ja": "有楽町線",   "section": "Ikebukuro → Iidabashi", "window": "07:45-08:45", "fy2025": 153, "fy2024": 145, "fy2019": 165},
+    "odpt.Railway:TokyoMetro.Hanzomon":     {"name_en": "Hanzomon",     "name_ja": "半蔵門線",   "section": "Shibuya → Omote-sando", "window": "08:00-09:00", "fy2025": 111, "fy2024": 103, "fy2019": 169},
+    "odpt.Railway:TokyoMetro.Namboku":      {"name_en": "Namboku",      "name_ja": "南北線",     "section": "Komagome → Korakuen", "window": "08:00-09:00", "fy2025": 156, "fy2024": 152, "fy2019": 159},
+    "odpt.Railway:TokyoMetro.Fukutoshin":   {"name_en": "Fukutoshin",   "name_ja": "副都心線",   "section": "Kotake-mukaihara → Ikebukuro", "window": "07:45-08:45", "fy2025": 117, "fy2024": 117, "fy2019": 155},
+    "odpt.Railway:Toei.Asakusa":            {"name_en": "Asakusa",      "name_ja": "浅草線",     "section": "Oshiage → Asakusa", "window": "07:30-08:30", "fy2025": 123, "fy2024": 134, "fy2019": 131},
+    "odpt.Railway:Toei.Mita":               {"name_en": "Mita",         "name_ja": "三田線",     "section": "Nishi-sugamo → Sugamo", "window": "07:40-08:40", "fy2025": 146, "fy2024": 144, "fy2019": 161},
+    "odpt.Railway:Toei.Shinjuku":           {"name_en": "Shinjuku",     "name_ja": "新宿線",     "section": "Ojima → Sumiyoshi", "window": "07:40-08:40", "fy2025": 152, "fy2024": 150, "fy2019": 159},
+    "odpt.Railway:Toei.Oedo":               {"name_en": "Oedo",         "name_ja": "大江戸線",   "section": "Nakai → Higashi-nakano", "window": "07:50-08:50", "fy2025": 147, "fy2024": 155, "fy2019": 161},
+    "odpt.Railway:JR-East.ChuoRapid":       {"name_en": "Chuo Rapid",   "name_ja": "中央線快速", "section": "Nakano → Shinjuku", "window": "08:00-09:00", "fy2025": null, "fy2024": null, "fy2019": 184,
+                                             "note": "Not in the Tokyo Metro/Toei tables retrieved; FY2019 figure is widely cited and used here as a conservative placeholder. Replace from the MLIT release."}
+  },
+  "time_of_day_shape": {
+    "_what": "Multiplier applied to the peak congestion rate, by departure hour (weekday). 1.0 = the surveyed peak window. Shape is a modelled commute curve, NOT measured data.",
+    "weekday": {"5": 0.25, "6": 0.45, "7": 0.88, "8": 1.0, "9": 0.72, "10": 0.46, "11": 0.40, "12": 0.44, "13": 0.42, "14": 0.42, "15": 0.46, "16": 0.55, "17": 0.74, "18": 0.86, "19": 0.78, "20": 0.62, "21": 0.55, "22": 0.48, "23": 0.35, "0": 0.22},
+    "weekend": {"5": 0.12, "6": 0.18, "7": 0.26, "8": 0.34, "9": 0.44, "10": 0.56, "11": 0.62, "12": 0.66, "13": 0.66, "14": 0.64, "15": 0.66, "16": 0.70, "17": 0.72, "18": 0.70, "19": 0.64, "20": 0.56, "21": 0.50, "22": 0.42, "23": 0.30, "0": 0.18},
+    "fine_grain_minutes": {
+      "_what": "Within-hour correction so 8:40 differs from 8:05. Index is the minute block 0-11 (5 min each).",
+      "weekday_morning": [0.94, 0.96, 0.99, 1.02, 1.05, 1.07, 1.08, 1.06, 1.03, 1.0, 0.97, 0.95]
+    }
+  }
+}

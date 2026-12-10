@@ -1,0 +1,1336 @@
+{
+ "_meta": {
+  "what": "Central Tokyo subway graph: published station order and codes; modelled hop and transfer times.",
+  "station_order_source": "Operator published line orders (Tokyo Metro, Toei, JR East)",
+  "hop_times": "MODELLED per-line defaults. Replaced by real odpt:StationTimetable times when ODPT_KEY is set.",
+  "transfer_times": "MODELLED, with overrides for known long or loud interchanges.",
+  "built": "2026-12-10",
+  "lines": 8,
+  "transfers": 32,
+  "licence_audit": {
+   "audited": "2026-12-10 against https://ckan.odpt.org",
+   "basic_on_registration": "All 10 Tokyo Metro datasets (railway, station, station timetable, train timetable, train status/delays, passenger survey, GTFS-RT alerts) are 公共交通オープンデータ基本ライセンス.",
+   "ccby": "All Toei (東京都交通局) rail datasets are CC BY 4.0, including 列車ロケーション情報 (live train positions).",
+   "challenge_only": "JR East and Keio realtime feeds are 公共交通オープンデータチャレンジ限定ライセンス and are NOT available on ordinary registration. JR lines here are excluded from routing unless ODPT_ALLOW_CHALLENGE=1.",
+   "conclusion": "Tokyo Metro + Toei alone cover the full Calm Commute feature set at the lowest permission tier."
+  }
+ },
+ "lines": {
+  "odpt.Railway:TokyoMetro.Marunouchi": {
+   "id": "odpt.Railway:TokyoMetro.Marunouchi",
+   "name_en": "Marunouchi",
+   "name_ja": "丸ノ内線",
+   "code": "M",
+   "colour": "#F62E36",
+   "cars": 6,
+   "hop_seconds": 112,
+   "licence": "basic",
+   "stations": [
+    {
+     "index": 1,
+     "code": "M01",
+     "name_en": "Ogikubo",
+     "name_ja": "荻窪"
+    },
+    {
+     "index": 2,
+     "code": "M02",
+     "name_en": "Minami-asagaya",
+     "name_ja": "南阿佐ケ谷"
+    },
+    {
+     "index": 3,
+     "code": "M03",
+     "name_en": "Shin-koenji",
+     "name_ja": "新高円寺"
+    },
+    {
+     "index": 4,
+     "code": "M04",
+     "name_en": "Higashi-koenji",
+     "name_ja": "東高円寺"
+    },
+    {
+     "index": 5,
+     "code": "M05",
+     "name_en": "Shin-nakano",
+     "name_ja": "新中野"
+    },
+    {
+     "index": 6,
+     "code": "M06",
+     "name_en": "Nakano-sakaue",
+     "name_ja": "中野坂上"
+    },
+    {
+     "index": 7,
+     "code": "M07",
+     "name_en": "Nishi-shinjuku",
+     "name_ja": "西新宿"
+    },
+    {
+     "index": 8,
+     "code": "M08",
+     "name_en": "Shinjuku",
+     "name_ja": "新宿"
+    },
+    {
+     "index": 9,
+     "code": "M09",
+     "name_en": "Shinjuku-sanchome",
+     "name_ja": "新宿三丁目"
+    },
+    {
+     "index": 10,
+     "code": "M10",
+     "name_en": "Shinjuku-gyoemmae",
+     "name_ja": "新宿御苑前"
+    },
+    {
+     "index": 11,
+     "code": "M11",
+     "name_en": "Yotsuya-sanchome",
+     "name_ja": "四谷三丁目"
+    },
+    {
+     "index": 12,
+     "code": "M12",
+     "name_en": "Yotsuya",
+     "name_ja": "四ツ谷"
+    },
+    {
+     "index": 13,
+     "code": "M13",
+     "name_en": "Akasaka-mitsuke",
+     "name_ja": "赤坂見附"
+    },
+    {
+     "index": 14,
+     "code": "M14",
+     "name_en": "Kokkai-gijidomae",
+     "name_ja": "国会議事堂前"
+    },
+    {
+     "index": 15,
+     "code": "M15",
+     "name_en": "Kasumigaseki",
+     "name_ja": "霞ケ関"
+    },
+    {
+     "index": 16,
+     "code": "M16",
+     "name_en": "Ginza",
+     "name_ja": "銀座"
+    },
+    {
+     "index": 17,
+     "code": "M17",
+     "name_en": "Tokyo",
+     "name_ja": "東京"
+    },
+    {
+     "index": 18,
+     "code": "M18",
+     "name_en": "Otemachi",
+     "name_ja": "大手町"
+    },
+    {
+     "index": 19,
+     "code": "M19",
+     "name_en": "Awajicho",
+     "name_ja": "淡路町"
+    },
+    {
+     "index": 20,
+     "code": "M20",
+     "name_en": "Ochanomizu",
+     "name_ja": "御茶ノ水"
+    },
+    {
+     "index": 21,
+     "code": "M21",
+     "name_en": "Hongo-sanchome",
+     "name_ja": "本郷三丁目"
+    },
+    {
+     "index": 22,
+     "code": "M22",
+     "name_en": "Korakuen",
+     "name_ja": "後楽園"
+    },
+    {
+     "index": 23,
+     "code": "M23",
+     "name_en": "Myogadani",
+     "name_ja": "茗荷谷"
+    },
+    {
+     "index": 24,
+     "code": "M24",
+     "name_en": "Shin-otsuka",
+     "name_ja": "新大塚"
+    },
+    {
+     "index": 25,
+     "code": "M25",
+     "name_en": "Ikebukuro",
+     "name_ja": "池袋"
+    }
+   ]
+  },
+  "odpt.Railway:TokyoMetro.Tozai": {
+   "id": "odpt.Railway:TokyoMetro.Tozai",
+   "name_en": "Tozai",
+   "name_ja": "東西線",
+   "code": "T",
+   "colour": "#009BBF",
+   "cars": 10,
+   "hop_seconds": 118,
+   "licence": "basic",
+   "stations": [
+    {
+     "index": 1,
+     "code": "T01",
+     "name_en": "Nakano",
+     "name_ja": "中野"
+    },
+    {
+     "index": 2,
+     "code": "T02",
+     "name_en": "Ochiai",
+     "name_ja": "落合"
+    },
+    {
+     "index": 3,
+     "code": "T03",
+     "name_en": "Takadanobaba",
+     "name_ja": "高田馬場"
+    },
+    {
+     "index": 4,
+     "code": "T04",
+     "name_en": "Waseda",
+     "name_ja": "早稲田"
+    },
+    {
+     "index": 5,
+     "code": "T05",
+     "name_en": "Kagurazaka",
+     "name_ja": "神楽坂"
+    },
+    {
+     "index": 6,
+     "code": "T06",
+     "name_en": "Iidabashi",
+     "name_ja": "飯田橋"
+    },
+    {
+     "index": 7,
+     "code": "T07",
+     "name_en": "Kudanshita",
+     "name_ja": "九段下"
+    },
+    {
+     "index": 8,
+     "code": "T08",
+     "name_en": "Takebashi",
+     "name_ja": "竹橋"
+    },
+    {
+     "index": 9,
+     "code": "T09",
+     "name_en": "Otemachi",
+     "name_ja": "大手町"
+    },
+    {
+     "index": 10,
+     "code": "T10",
+     "name_en": "Nihombashi",
+     "name_ja": "日本橋"
+    },
+    {
+     "index": 11,
+     "code": "T11",
+     "name_en": "Kayabacho",
+     "name_ja": "茅場町"
+    },
+    {
+     "index": 12,
+     "code": "T12",
+     "name_en": "Monzen-nakacho",
+     "name_ja": "門前仲町"
+    },
+    {
+     "index": 13,
+     "code": "T13",
+     "name_en": "Kiba",
+     "name_ja": "木場"
+    },
+    {
+     "index": 14,
+     "code": "T14",
+     "name_en": "Toyocho",
+     "name_ja": "東陽町"
+    },
+    {
+     "index": 15,
+     "code": "T15",
+     "name_en": "Minami-sunamachi",
+     "name_ja": "南砂町"
+    },
+    {
+     "index": 16,
+     "code": "T16",
+     "name_en": "Nishi-kasai",
+     "name_ja": "西葛西"
+    },
+    {
+     "index": 17,
+     "code": "T17",
+     "name_en": "Kasai",
+     "name_ja": "葛西"
+    },
+    {
+     "index": 18,
+     "code": "T18",
+     "name_en": "Urayasu",
+     "name_ja": "浦安"
+    },
+    {
+     "index": 19,
+     "code": "T19",
+     "name_en": "Minami-gyotoku",
+     "name_ja": "南行徳"
+    },
+    {
+     "index": 20,
+     "code": "T20",
+     "name_en": "Gyotoku",
+     "name_ja": "行徳"
+    },
+    {
+     "index": 21,
+     "code": "T21",
+     "name_en": "Myoden",
+     "name_ja": "妙典"
+    },
+    {
+     "index": 22,
+     "code": "T22",
+     "name_en": "Baraki-nakayama",
+     "name_ja": "原木中山"
+    },
+    {
+     "index": 23,
+     "code": "T23",
+     "name_en": "Nishi-funabashi",
+     "name_ja": "西船橋"
+    }
+   ]
+  },
+  "odpt.Railway:TokyoMetro.Chiyoda": {
+   "id": "odpt.Railway:TokyoMetro.Chiyoda",
+   "name_en": "Chiyoda",
+   "name_ja": "千代田線",
+   "code": "C",
+   "colour": "#00BB85",
+   "cars": 10,
+   "hop_seconds": 116,
+   "licence": "basic",
+   "stations": [
+    {
+     "index": 1,
+     "code": "C01",
+     "name_en": "Yoyogi-uehara",
+     "name_ja": "代々木上原"
+    },
+    {
+     "index": 2,
+     "code": "C02",
+     "name_en": "Yoyogi-koen",
+     "name_ja": "代々木公園"
+    },
+    {
+     "index": 3,
+     "code": "C03",
+     "name_en": "Meiji-jingumae",
+     "name_ja": "明治神宮前"
+    },
+    {
+     "index": 4,
+     "code": "C04",
+     "name_en": "Omote-sando",
+     "name_ja": "表参道"
+    },
+    {
+     "index": 5,
+     "code": "C05",
+     "name_en": "Nogizaka",
+     "name_ja": "乃木坂"
+    },
+    {
+     "index": 6,
+     "code": "C06",
+     "name_en": "Akasaka",
+     "name_ja": "赤坂"
+    },
+    {
+     "index": 7,
+     "code": "C07",
+     "name_en": "Kokkai-gijidomae",
+     "name_ja": "国会議事堂前"
+    },
+    {
+     "index": 8,
+     "code": "C08",
+     "name_en": "Kasumigaseki",
+     "name_ja": "霞ケ関"
+    },
+    {
+     "index": 9,
+     "code": "C09",
+     "name_en": "Hibiya",
+     "name_ja": "日比谷"
+    },
+    {
+     "index": 10,
+     "code": "C10",
+     "name_en": "Otemachi",
+     "name_ja": "大手町"
+    },
+    {
+     "index": 11,
+     "code": "C11",
+     "name_en": "Shin-ochanomizu",
+     "name_ja": "新御茶ノ水"
+    },
+    {
+     "index": 12,
+     "code": "C12",
+     "name_en": "Yushima",
+     "name_ja": "湯島"
+    },
+    {
+     "index": 13,
+     "code": "C13",
+     "name_en": "Nezu",
+     "name_ja": "根津"
+    },
+    {
+     "index": 14,
+     "code": "C14",
+     "name_en": "Sendagi",
+     "name_ja": "千駄木"
+    },
+    {
+     "index": 15,
+     "code": "C15",
+     "name_en": "Nishi-nippori",
+     "name_ja": "西日暮里"
+    },
+    {
+     "index": 16,
+     "code": "C16",
+     "name_en": "Machiya",
+     "name_ja": "町屋"
+    },
+    {
+     "index": 17,
+     "code": "C17",
+     "name_en": "Kita-senju",
+     "name_ja": "北千住"
+    },
+    {
+     "index": 18,
+     "code": "C18",
+     "name_en": "Ayase",
+     "name_ja": "綾瀬"
+    }
+   ]
+  },
+  "odpt.Railway:TokyoMetro.Hanzomon": {
+   "id": "odpt.Railway:TokyoMetro.Hanzomon",
+   "name_en": "Hanzomon",
+   "name_ja": "半蔵門線",
+   "code": "Z",
+   "colour": "#8F76D6",
+   "cars": 10,
+   "hop_seconds": 118,
+   "licence": "basic",
+   "stations": [
+    {
+     "index": 1,
+     "code": "Z01",
+     "name_en": "Shibuya",
+     "name_ja": "渋谷"
+    },
+    {
+     "index": 2,
+     "code": "Z02",
+     "name_en": "Omote-sando",
+     "name_ja": "表参道"
+    },
+    {
+     "index": 3,
+     "code": "Z03",
+     "name_en": "Aoyama-itchome",
+     "name_ja": "青山一丁目"
+    },
+    {
+     "index": 4,
+     "code": "Z04",
+     "name_en": "Nagatacho",
+     "name_ja": "永田町"
+    },
+    {
+     "index": 5,
+     "code": "Z05",
+     "name_en": "Hanzomon",
+     "name_ja": "半蔵門"
+    },
+    {
+     "index": 6,
+     "code": "Z06",
+     "name_en": "Kudanshita",
+     "name_ja": "九段下"
+    },
+    {
+     "index": 7,
+     "code": "Z07",
+     "name_en": "Jimbocho",
+     "name_ja": "神保町"
+    },
+    {
+     "index": 8,
+     "code": "Z08",
+     "name_en": "Otemachi",
+     "name_ja": "大手町"
+    },
+    {
+     "index": 9,
+     "code": "Z09",
+     "name_en": "Mitsukoshimae",
+     "name_ja": "三越前"
+    },
+    {
+     "index": 10,
+     "code": "Z10",
+     "name_en": "Suitengumae",
+     "name_ja": "水天宮前"
+    },
+    {
+     "index": 11,
+     "code": "Z11",
+     "name_en": "Kiyosumi-shirakawa",
+     "name_ja": "清澄白河"
+    },
+    {
+     "index": 12,
+     "code": "Z12",
+     "name_en": "Sumiyoshi",
+     "name_ja": "住吉"
+    },
+    {
+     "index": 13,
+     "code": "Z13",
+     "name_en": "Kinshicho",
+     "name_ja": "錦糸町"
+    },
+    {
+     "index": 14,
+     "code": "Z14",
+     "name_en": "Oshiage",
+     "name_ja": "押上"
+    }
+   ]
+  },
+  "odpt.Railway:TokyoMetro.Yurakucho": {
+   "id": "odpt.Railway:TokyoMetro.Yurakucho",
+   "name_en": "Yurakucho",
+   "name_ja": "有楽町線",
+   "code": "Y",
+   "colour": "#C1A470",
+   "cars": 10,
+   "hop_seconds": 116,
+   "licence": "basic",
+   "stations": [
+    {
+     "index": 1,
+     "code": "Y01",
+     "name_en": "Wakoshi",
+     "name_ja": "和光市"
+    },
+    {
+     "index": 2,
+     "code": "Y02",
+     "name_en": "Chikatetsu-narimasu",
+     "name_ja": "地下鉄成増"
+    },
+    {
+     "index": 3,
+     "code": "Y03",
+     "name_en": "Chikatetsu-akatsuka",
+     "name_ja": "地下鉄赤塚"
+    },
+    {
+     "index": 4,
+     "code": "Y04",
+     "name_en": "Heiwadai",
+     "name_ja": "平和台"
+    },
+    {
+     "index": 5,
+     "code": "Y05",
+     "name_en": "Hikawadai",
+     "name_ja": "氷川台"
+    },
+    {
+     "index": 6,
+     "code": "Y06",
+     "name_en": "Kotake-mukaihara",
+     "name_ja": "小竹向原"
+    },
+    {
+     "index": 7,
+     "code": "Y07",
+     "name_en": "Senkawa",
+     "name_ja": "千川"
+    },
+    {
+     "index": 8,
+     "code": "Y08",
+     "name_en": "Kanamecho",
+     "name_ja": "要町"
+    },
+    {
+     "index": 9,
+     "code": "Y09",
+     "name_en": "Ikebukuro",
+     "name_ja": "池袋"
+    },
+    {
+     "index": 10,
+     "code": "Y10",
+     "name_en": "Higashi-ikebukuro",
+     "name_ja": "東池袋"
+    },
+    {
+     "index": 11,
+     "code": "Y11",
+     "name_en": "Gokokuji",
+     "name_ja": "護国寺"
+    },
+    {
+     "index": 12,
+     "code": "Y12",
+     "name_en": "Edogawabashi",
+     "name_ja": "江戸川橋"
+    },
+    {
+     "index": 13,
+     "code": "Y13",
+     "name_en": "Iidabashi",
+     "name_ja": "飯田橋"
+    },
+    {
+     "index": 14,
+     "code": "Y14",
+     "name_en": "Ichigaya",
+     "name_ja": "市ケ谷"
+    },
+    {
+     "index": 15,
+     "code": "Y15",
+     "name_en": "Kojimachi",
+     "name_ja": "麹町"
+    },
+    {
+     "index": 16,
+     "code": "Y16",
+     "name_en": "Nagatacho",
+     "name_ja": "永田町"
+    },
+    {
+     "index": 17,
+     "code": "Y17",
+     "name_en": "Sakuradamon",
+     "name_ja": "桜田門"
+    },
+    {
+     "index": 18,
+     "code": "Y18",
+     "name_en": "Yurakucho",
+     "name_ja": "有楽町"
+    },
+    {
+     "index": 19,
+     "code": "Y19",
+     "name_en": "Ginza-itchome",
+     "name_ja": "銀座一丁目"
+    },
+    {
+     "index": 20,
+     "code": "Y20",
+     "name_en": "Shintomicho",
+     "name_ja": "新富町"
+    },
+    {
+     "index": 21,
+     "code": "Y21",
+     "name_en": "Tsukishima",
+     "name_ja": "月島"
+    },
+    {
+     "index": 22,
+     "code": "Y22",
+     "name_en": "Toyosu",
+     "name_ja": "豊洲"
+    },
+    {
+     "index": 23,
+     "code": "Y23",
+     "name_en": "Tatsumi",
+     "name_ja": "辰巳"
+    },
+    {
+     "index": 24,
+     "code": "Y24",
+     "name_en": "Shin-kiba",
+     "name_ja": "新木場"
+    }
+   ]
+  },
+  "odpt.Railway:Toei.Shinjuku": {
+   "id": "odpt.Railway:Toei.Shinjuku",
+   "name_en": "Toei Shinjuku",
+   "name_ja": "都営新宿線",
+   "code": "S",
+   "colour": "#B0BF1A",
+   "cars": 10,
+   "hop_seconds": 120,
+   "licence": "ccby",
+   "stations": [
+    {
+     "index": 1,
+     "code": "S01",
+     "name_en": "Shinjuku",
+     "name_ja": "新宿"
+    },
+    {
+     "index": 2,
+     "code": "S02",
+     "name_en": "Shinjuku-sanchome",
+     "name_ja": "新宿三丁目"
+    },
+    {
+     "index": 3,
+     "code": "S03",
+     "name_en": "Akebonobashi",
+     "name_ja": "曙橋"
+    },
+    {
+     "index": 4,
+     "code": "S04",
+     "name_en": "Ichigaya",
+     "name_ja": "市ケ谷"
+    },
+    {
+     "index": 5,
+     "code": "S05",
+     "name_en": "Kudanshita",
+     "name_ja": "九段下"
+    },
+    {
+     "index": 6,
+     "code": "S06",
+     "name_en": "Jimbocho",
+     "name_ja": "神保町"
+    },
+    {
+     "index": 7,
+     "code": "S07",
+     "name_en": "Ogawamachi",
+     "name_ja": "小川町"
+    },
+    {
+     "index": 8,
+     "code": "S08",
+     "name_en": "Iwamotocho",
+     "name_ja": "岩本町"
+    },
+    {
+     "index": 9,
+     "code": "S09",
+     "name_en": "Morishita",
+     "name_ja": "森下"
+    },
+    {
+     "index": 10,
+     "code": "S10",
+     "name_en": "Kikukawa",
+     "name_ja": "菊川"
+    },
+    {
+     "index": 11,
+     "code": "S11",
+     "name_en": "Sumiyoshi",
+     "name_ja": "住吉"
+    },
+    {
+     "index": 12,
+     "code": "S12",
+     "name_en": "Nishi-ojima",
+     "name_ja": "西大島"
+    },
+    {
+     "index": 13,
+     "code": "S13",
+     "name_en": "Ojima",
+     "name_ja": "大島"
+    },
+    {
+     "index": 14,
+     "code": "S14",
+     "name_en": "Higashi-ojima",
+     "name_ja": "東大島"
+    },
+    {
+     "index": 15,
+     "code": "S15",
+     "name_en": "Funabori",
+     "name_ja": "船堀"
+    },
+    {
+     "index": 16,
+     "code": "S16",
+     "name_en": "Ichinoe",
+     "name_ja": "一之江"
+    },
+    {
+     "index": 17,
+     "code": "S17",
+     "name_en": "Mizue",
+     "name_ja": "瑞江"
+    },
+    {
+     "index": 18,
+     "code": "S18",
+     "name_en": "Shinozaki",
+     "name_ja": "篠崎"
+    },
+    {
+     "index": 19,
+     "code": "S19",
+     "name_en": "Motoyawata",
+     "name_ja": "本八幡"
+    }
+   ]
+  },
+  "odpt.Railway:Toei.Mita": {
+   "id": "odpt.Railway:Toei.Mita",
+   "name_en": "Toei Mita",
+   "name_ja": "都営三田線",
+   "code": "I",
+   "colour": "#0079C2",
+   "cars": 6,
+   "hop_seconds": 116,
+   "licence": "ccby",
+   "stations": [
+    {
+     "index": 1,
+     "code": "I01",
+     "name_en": "Meguro",
+     "name_ja": "目黒"
+    },
+    {
+     "index": 2,
+     "code": "I02",
+     "name_en": "Shirokanedai",
+     "name_ja": "白金台"
+    },
+    {
+     "index": 3,
+     "code": "I03",
+     "name_en": "Shirokane-takanawa",
+     "name_ja": "白金高輪"
+    },
+    {
+     "index": 4,
+     "code": "I04",
+     "name_en": "Mita",
+     "name_ja": "三田"
+    },
+    {
+     "index": 5,
+     "code": "I05",
+     "name_en": "Shibakoen",
+     "name_ja": "芝公園"
+    },
+    {
+     "index": 6,
+     "code": "I06",
+     "name_en": "Onarimon",
+     "name_ja": "御成門"
+    },
+    {
+     "index": 7,
+     "code": "I07",
+     "name_en": "Uchisaiwaicho",
+     "name_ja": "内幸町"
+    },
+    {
+     "index": 8,
+     "code": "I08",
+     "name_en": "Hibiya",
+     "name_ja": "日比谷"
+    },
+    {
+     "index": 9,
+     "code": "I09",
+     "name_en": "Otemachi",
+     "name_ja": "大手町"
+    },
+    {
+     "index": 10,
+     "code": "I10",
+     "name_en": "Jimbocho",
+     "name_ja": "神保町"
+    },
+    {
+     "index": 11,
+     "code": "I11",
+     "name_en": "Suidobashi",
+     "name_ja": "水道橋"
+    },
+    {
+     "index": 12,
+     "code": "I12",
+     "name_en": "Kasuga",
+     "name_ja": "春日"
+    },
+    {
+     "index": 13,
+     "code": "I13",
+     "name_en": "Hakusan",
+     "name_ja": "白山"
+    },
+    {
+     "index": 14,
+     "code": "I14",
+     "name_en": "Sengoku",
+     "name_ja": "千石"
+    },
+    {
+     "index": 15,
+     "code": "I15",
+     "name_en": "Sugamo",
+     "name_ja": "巣鴨"
+    },
+    {
+     "index": 16,
+     "code": "I16",
+     "name_en": "Nishi-sugamo",
+     "name_ja": "西巣鴨"
+    },
+    {
+     "index": 17,
+     "code": "I17",
+     "name_en": "Shin-itabashi",
+     "name_ja": "新板橋"
+    },
+    {
+     "index": 18,
+     "code": "I18",
+     "name_en": "Itabashi-kuyakushomae",
+     "name_ja": "板橋区役所前"
+    },
+    {
+     "index": 19,
+     "code": "I19",
+     "name_en": "Itabashihoncho",
+     "name_ja": "板橋本町"
+    },
+    {
+     "index": 20,
+     "code": "I20",
+     "name_en": "Motohasunuma",
+     "name_ja": "本蓮沼"
+    },
+    {
+     "index": 21,
+     "code": "I21",
+     "name_en": "Shimura-sakaue",
+     "name_ja": "志村坂上"
+    },
+    {
+     "index": 22,
+     "code": "I22",
+     "name_en": "Shimura-sanchome",
+     "name_ja": "志村三丁目"
+    },
+    {
+     "index": 23,
+     "code": "I23",
+     "name_en": "Hasune",
+     "name_ja": "蓮根"
+    },
+    {
+     "index": 24,
+     "code": "I24",
+     "name_en": "Nishidai",
+     "name_ja": "西台"
+    },
+    {
+     "index": 25,
+     "code": "I25",
+     "name_en": "Takashimadaira",
+     "name_ja": "高島平"
+    },
+    {
+     "index": 26,
+     "code": "I26",
+     "name_en": "Shin-takashimadaira",
+     "name_ja": "新高島平"
+    },
+    {
+     "index": 27,
+     "code": "I27",
+     "name_en": "Nishi-takashimadaira",
+     "name_ja": "西高島平"
+    }
+   ]
+  },
+  "odpt.Railway:JR-East.ChuoRapid": {
+   "id": "odpt.Railway:JR-East.ChuoRapid",
+   "name_en": "Chuo Rapid",
+   "name_ja": "中央線快速",
+   "code": "JC",
+   "colour": "#F15A22",
+   "cars": 10,
+   "hop_seconds": 200,
+   "licence": "challenge",
+   "stations": [
+    {
+     "index": 1,
+     "code": "JC01",
+     "name_en": "Shinjuku",
+     "name_ja": "新宿"
+    },
+    {
+     "index": 2,
+     "code": "JC02",
+     "name_en": "Yotsuya",
+     "name_ja": "四ツ谷"
+    },
+    {
+     "index": 3,
+     "code": "JC03",
+     "name_en": "Ochanomizu",
+     "name_ja": "御茶ノ水"
+    },
+    {
+     "index": 4,
+     "code": "JC04",
+     "name_en": "Kanda",
+     "name_ja": "神田"
+    },
+    {
+     "index": 5,
+     "code": "JC05",
+     "name_en": "Tokyo",
+     "name_ja": "東京"
+    }
+   ]
+  }
+ },
+ "transfers": [
+  {
+   "station_en": "Hibiya",
+   "station_ja": "日比谷",
+   "from_line": "odpt.Railway:TokyoMetro.Chiyoda",
+   "to_line": "odpt.Railway:Toei.Mita",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Ichigaya",
+   "station_ja": "市ケ谷",
+   "from_line": "odpt.Railway:TokyoMetro.Yurakucho",
+   "to_line": "odpt.Railway:Toei.Shinjuku",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Iidabashi",
+   "station_ja": "飯田橋",
+   "from_line": "odpt.Railway:TokyoMetro.Tozai",
+   "to_line": "odpt.Railway:TokyoMetro.Yurakucho",
+   "minutes": 6,
+   "corridor_load": 0.55,
+   "note": "Long passage"
+  },
+  {
+   "station_en": "Ikebukuro",
+   "station_ja": "池袋",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:TokyoMetro.Yurakucho",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Jimbocho",
+   "station_ja": "神保町",
+   "from_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "to_line": "odpt.Railway:Toei.Shinjuku",
+   "minutes": 3,
+   "corridor_load": 0.3,
+   "note": ""
+  },
+  {
+   "station_en": "Jimbocho",
+   "station_ja": "神保町",
+   "from_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "to_line": "odpt.Railway:Toei.Mita",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Jimbocho",
+   "station_ja": "神保町",
+   "from_line": "odpt.Railway:Toei.Shinjuku",
+   "to_line": "odpt.Railway:Toei.Mita",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Kasumigaseki",
+   "station_ja": "霞ケ関",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:TokyoMetro.Chiyoda",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Kokkai-gijidomae",
+   "station_ja": "国会議事堂前",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:TokyoMetro.Chiyoda",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Kudanshita",
+   "station_ja": "九段下",
+   "from_line": "odpt.Railway:TokyoMetro.Tozai",
+   "to_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "minutes": 2,
+   "corridor_load": 0.25,
+   "note": "Cross-platform"
+  },
+  {
+   "station_en": "Kudanshita",
+   "station_ja": "九段下",
+   "from_line": "odpt.Railway:TokyoMetro.Tozai",
+   "to_line": "odpt.Railway:Toei.Shinjuku",
+   "minutes": 3,
+   "corridor_load": 0.35,
+   "note": "Short level change"
+  },
+  {
+   "station_en": "Kudanshita",
+   "station_ja": "九段下",
+   "from_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "to_line": "odpt.Railway:Toei.Shinjuku",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Nagatacho",
+   "station_ja": "永田町",
+   "from_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "to_line": "odpt.Railway:TokyoMetro.Yurakucho",
+   "minutes": 4,
+   "corridor_load": 0.4,
+   "note": ""
+  },
+  {
+   "station_en": "Ochanomizu",
+   "station_ja": "御茶ノ水",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:JR-East.ChuoRapid",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Omote-sando",
+   "station_ja": "表参道",
+   "from_line": "odpt.Railway:TokyoMetro.Chiyoda",
+   "to_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:TokyoMetro.Tozai",
+   "minutes": 4,
+   "corridor_load": 0.5,
+   "note": ""
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:TokyoMetro.Chiyoda",
+   "minutes": 5,
+   "corridor_load": 0.55,
+   "note": ""
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:Toei.Mita",
+   "minutes": 8,
+   "corridor_load": 0.75,
+   "note": "Long underground corridor across the Otemachi concourse"
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Tozai",
+   "to_line": "odpt.Railway:TokyoMetro.Chiyoda",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Tozai",
+   "to_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Tozai",
+   "to_line": "odpt.Railway:Toei.Mita",
+   "minutes": 7,
+   "corridor_load": 0.7,
+   "note": "Long corridor"
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Chiyoda",
+   "to_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Chiyoda",
+   "to_line": "odpt.Railway:Toei.Mita",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Otemachi",
+   "station_ja": "大手町",
+   "from_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "to_line": "odpt.Railway:Toei.Mita",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Shinjuku",
+   "station_ja": "新宿",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:Toei.Shinjuku",
+   "minutes": 7,
+   "corridor_load": 0.85,
+   "note": "Crosses the Shinjuku central concourse: very busy and loud 08:00-09:30"
+  },
+  {
+   "station_en": "Shinjuku",
+   "station_ja": "新宿",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:JR-East.ChuoRapid",
+   "minutes": 8,
+   "corridor_load": 0.9,
+   "note": "Shinjuku JR concourse: the loudest interchange in the network"
+  },
+  {
+   "station_en": "Shinjuku",
+   "station_ja": "新宿",
+   "from_line": "odpt.Railway:Toei.Shinjuku",
+   "to_line": "odpt.Railway:JR-East.ChuoRapid",
+   "minutes": 8,
+   "corridor_load": 0.88,
+   "note": "Shinjuku JR concourse"
+  },
+  {
+   "station_en": "Shinjuku-sanchome",
+   "station_ja": "新宿三丁目",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:Toei.Shinjuku",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Sumiyoshi",
+   "station_ja": "住吉",
+   "from_line": "odpt.Railway:TokyoMetro.Hanzomon",
+   "to_line": "odpt.Railway:Toei.Shinjuku",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  },
+  {
+   "station_en": "Tokyo",
+   "station_ja": "東京",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:JR-East.ChuoRapid",
+   "minutes": 7,
+   "corridor_load": 0.8,
+   "note": "Tokyo station concourse, busy"
+  },
+  {
+   "station_en": "Yotsuya",
+   "station_ja": "四ツ谷",
+   "from_line": "odpt.Railway:TokyoMetro.Marunouchi",
+   "to_line": "odpt.Railway:JR-East.ChuoRapid",
+   "minutes": 4,
+   "corridor_load": 0.45,
+   "note": ""
+  }
+ ]
+}

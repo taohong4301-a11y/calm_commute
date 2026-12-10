@@ -1,0 +1,29 @@
+services:
+  calm-commute:
+    build: .
+    image: calm-commute:latest
+    container_name: calm-commute
+    restart: unless-stopped
+    # Bind to localhost only; nginx terminates TLS and proxies in.
+    # To expose directly instead (no TLS), change to "80:8000".
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # Keeps the ODPT cache, learned profiles and feedback across restarts.
+      - calm-cache:/app/cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=4).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  calm-cache:

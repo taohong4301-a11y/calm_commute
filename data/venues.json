@@ -1,0 +1,52 @@
+{
+  "_meta": {
+    "what": "Destination busyness by hour, 0-100, for errands near the demo corridor.",
+    "status": "DEMO DATA, hand-written. There is no free public source for this.",
+    "why": "Google Places 'Popular Times' is not exposed in the official API; BestTime.app is paid; MLIT 人流オープンデータ is 1 km mesh and dated (2019-2021). Replace this file with a BestTime.app pull, or with crowdsourced reports, before claiming real numbers.",
+    "scale": "0 = empty, 100 = as busy as this place gets"
+  },
+  "venues": [
+    {
+      "name": "Pharmacy near Otemachi Exit C4",
+      "kind": "pharmacy",
+      "near": "Otemachi",
+      "note": "Small counter; one or two people waiting is already a queue.",
+      "hourly_busyness": {"9": 55, "10": 48, "11": 62, "12": 80, "13": 74, "14": 25, "15": 30, "16": 42, "17": 66, "18": 78, "19": 70, "20": 40}
+    },
+    {
+      "name": "Café with a quiet corner, Otemachi",
+      "kind": "cafe",
+      "near": "Otemachi",
+      "note": "Back room has low ceilings and soft seating; ask for the corner table.",
+      "hourly_busyness": {"8": 70, "9": 58, "10": 34, "11": 40, "12": 88, "13": 82, "14": 36, "15": 38, "16": 44, "17": 60, "18": 72, "19": 55, "20": 30}
+    },
+    {
+      "name": "Convenience store, Otemachi B2",
+      "kind": "konbini",
+      "near": "Otemachi",
+      "note": "Bright and noisy at lunch; quiet mid-afternoon.",
+      "hourly_busyness": {"8": 76, "9": 60, "10": 38, "11": 52, "12": 95, "13": 85, "14": 40, "15": 35, "16": 45, "17": 70, "18": 85, "19": 72, "20": 45}
+    },
+    {
+      "name": "Clinic near Shinjuku east exit",
+      "kind": "clinic",
+      "near": "Shinjuku",
+      "note": "Waiting room is small and the TV is usually on.",
+      "hourly_busyness": {"9": 90, "10": 78, "11": 64, "12": 40, "13": 35, "14": 30, "15": 44, "16": 58, "17": 72, "18": 66}
+    },
+    {
+      "name": "Supermarket, Shinjuku",
+      "kind": "supermarket",
+      "near": "Shinjuku",
+      "note": "Avoid the 18:00-19:30 rush; mid-afternoon is calmest.",
+      "hourly_busyness": {"10": 42, "11": 50, "12": 68, "13": 58, "14": 38, "15": 36, "16": 52, "17": 78, "18": 95, "19": 88, "20": 62, "21": 40}
+    },
+    {
+      "name": "Post office, Otemachi",
+      "kind": "post office",
+      "near": "Otemachi",
+      "note": "Take a number; the queue display beeps.",
+      "hourly_busyness": {"9": 72, "10": 60, "11": 66, "12": 85, "13": 70, "14": 44, "15": 48, "16": 62}
+    }
+  ]
+}
