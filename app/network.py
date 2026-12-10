@@ -24,8 +24,11 @@ from . import config
 # fill up as they approach these; evening trains empty out leaving them.
 CBD_ANCHORS = ["Otemachi", "Tokyo", "Ginza", "Kasumigaseki", "Nihombashi", "Hibiya"]
 
-# Each ride edge also costs a station dwell.
-DWELL_SECONDS = 25
+# Station dwell is NOT added on top of a hop: the per-line speeds are fitted
+# against published end-to-end journey times, which already include every
+# intermediate stop, so the dwell is baked into each hop. Adding it again
+# inflated long rides by ~20%.
+DWELL_SECONDS = 0
 # Added to every transfer on top of the walk, for the "find the platform" cost.
 TRANSFER_OVERHEAD_SECONDS = 60
 
@@ -226,12 +229,15 @@ class Network:
                 return node, prev, cost
             lid, idx = node
             n_st = len(self.lines[lid]["stations"])
-            hop = self.lines[lid].get("hop_seconds", 115) + DWELL_SECONDS
             cand = []
             if idx > 1:
-                cand.append(((lid, idx - 1), hop, ("ride", None)))
+                cand.append(((lid, idx - 1),
+                             self.hop_seconds(lid, idx - 1, idx) + DWELL_SECONDS,
+                             ("ride", None)))
             if idx < n_st:
-                cand.append(((lid, idx + 1), hop, ("ride", None)))
+                cand.append(((lid, idx + 1),
+                             self.hop_seconds(lid, idx, idx + 1) + DWELL_SECONDS,
+                             ("ride", None)))
             for nb, t in self._transfers.get(node, []):
                 if nb[0] in banned_lines or not self.line_allowed(nb[0]):
                     continue
@@ -282,12 +288,29 @@ class Network:
         it.transfers = it.transfers[: max(0, len(it.legs) - 1)]
         return it
 
+    def hop_seconds(self, line_id: str, i: int, j: int) -> int:
+        """Travel time for one hop, from the real station spacing where we have
+        it. Falls back to the line average, then to a flat default."""
+        ln = self.lines[line_id]
+        lst = ln.get("hop_seconds_list")
+        lo = min(i, j)
+        if lst and 1 <= lo <= len(lst):
+            return int(lst[lo - 1])
+        return int(ln.get("hop_seconds", 115))
+
+    def ride_seconds(self, line_id: str, i: int, j: int) -> int:
+        """Sum of the real hops between two stations, plus intermediate dwells."""
+        lo, hi = min(i, j), max(i, j)
+        total = sum(self.hop_seconds(line_id, k, k + 1) for k in range(lo, hi))
+        total += DWELL_SECONDS * max(0, (hi - lo) - 1)
+        return max(total, 60)
+
     def _mk_leg(self, line_id: str, i: int, j: int) -> Leg:
         ln = self.lines[line_id]
         a = self._by_line_index[(line_id, i)]
         b = self._by_line_index[(line_id, j)]
         stops = abs(j - i)
-        secs = stops * (ln.get("hop_seconds", 115) + DWELL_SECONDS) - DWELL_SECONDS
+        secs = self.ride_seconds(line_id, i, j)
         return Leg(line_id=line_id, line_name_en=ln["name_en"], line_name_ja=ln["name_ja"],
                    line_colour=ln.get("colour", "#2F6F6A"), cars=ln.get("cars", 10),
                    from_index=i, to_index=j,

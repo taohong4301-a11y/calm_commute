@@ -59,7 +59,8 @@ PORT = int(os.environ.get("PORT", "8000"))
 
 ATTRIBUTION = (
     "Transit data: 公共交通オープンデータセンター / Public Transportation Open Data Center "
-    "(Public Transportation Open Data Basic License). "
+    "(Public Transportation Open Data Basic License; Toei datasets CC BY 4.0). "
+    "Static network derived from nagix/mini-tokyo-3d (MIT). "
     "Congestion: 国土交通省 都市鉄道の混雑率調査結果. "
     "Sensory load is a model estimate, not a measurement."
 )

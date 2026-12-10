@@ -32,12 +32,16 @@ def check(name, cond, detail=""):
 # ---------------------------------------------------------------- network
 def test_network():
     print("network")
-    check("8 lines loaded", len(NET.lines) == 8, str(len(NET.lines)))
-    check("155 stations", sum(len(l["stations"]) for l in NET.lines.values()) == 155)
-    check("JR is challenge-tier and not routable",
-          not NET.line_allowed("odpt.Railway:JR-East.ChuoRapid"))
+    check("full Metro + Toei network loaded", len(NET.lines) == 16, str(len(NET.lines)))
+    check("339 stations", sum(len(l["stations"]) for l in NET.lines.values()) == 339,
+          str(sum(len(l["stations"]) for l in NET.lines.values())))
+    check("every line is basic or ccby tier",
+          all(l.get("licence") in ("basic", "ccby") for l in NET.lines.values()))
     check("Tokyo Metro is routable",
           NET.line_allowed("odpt.Railway:TokyoMetro.Marunouchi"))
+    check("Toei Oedo is present", "odpt.Railway:Toei.Oedo" in NET.lines)
+    check("per-hop times are present",
+          all(l.get("hop_seconds_list") for l in NET.lines.values()))
 
     # centrality: the CBD must outrank the suburbs
     ote = max(NET.centrality.get(n, 0) for n in NET.station_nodes("Otemachi"))
@@ -56,6 +60,17 @@ def test_routes():
           any(r.line_signature == ("odpt.Railway:TokyoMetro.Marunouchi",) for r in rs))
     check("no route uses a challenge-tier line",
           all(NET.line_allowed(l) for r in rs for l in r.line_signature))
+    # stations that were missing from the old 8-line subset
+    for a, b in [("Roppongi", "Otemachi"), ("Ueno", "Shinjuku"), ("Oshiage", "Shinjuku")]:
+        check("routes %s -> %s" % (a, b), len(NET.routes(a, b)) >= 1)
+    # journey times should land near published figures on the calibrated lines
+    for a, b, pub, tol in [("Nishi-funabashi", "Otemachi", 33, 4),
+                           ("Shibuya", "Asakusa", 32, 4),
+                           ("Shinjuku", "Daimon", 20, 4)]:
+        r = NET.routes(a, b)[0]
+        got = round(r.total_seconds / 60)
+        check("%s->%s is within %d min of published %d" % (a, b, tol, pub),
+              abs(got - pub) <= tol, "got %d" % got)
     check("unknown station yields no route", NET.routes("Nowhere", "Otemachi") == [])
 
 
