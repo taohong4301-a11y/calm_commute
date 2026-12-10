@@ -94,8 +94,12 @@ should only do if your account actually holds that licence.
 
 ### Switching on live data
 
-1. Register at <https://developer.odpt.org/> and get an access token.
-   Approval can take a few days.
+1. Register at <https://developer.odpt.org/signup> (the form is Japanese only;
+   `/en/signup` 404s) and get an access token. Approval is normally within
+   about 2 business days, though the site currently warns it is running slower
+   than usual. The site states that applications using an organisation's email
+   address, postal address and phone number are approved faster than personal
+   ones — worth doing if this is university or company work.
 2. Put it in `.env`:
    ```
    ODPT_KEY=your-token-here
