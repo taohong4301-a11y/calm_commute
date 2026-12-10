@@ -21,7 +21,7 @@ from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, odpt
+from . import config, delays, odpt
 from .congestion import get_model
 from .network import Network, get_network
 from .nlp import parse as parse_text
@@ -89,13 +89,20 @@ def _network() -> Network:
     return get_network()
 
 
-def _live_delays() -> Dict[str, float]:
-    if not config.live_mode():
-        return {}
+def _live_delays(net) -> Dict[str, float]:
     try:
-        return odpt.get_client().live_delay_risk()
+        risk, _alerts, _p = delays.get_live(net)
+        return risk
     except Exception:
         return {}
+
+
+def _live_alerts(net):
+    try:
+        _risk, alerts, _p = delays.get_live(net)
+        return alerts
+    except Exception:
+        return []
 
 
 # ------------------------------------------------------------------ endpoints
@@ -128,13 +135,14 @@ def stations() -> dict:
 
 @app.get("/api/alerts")
 def alerts() -> dict:
-    if not config.live_mode():
-        return {"ok": True, "live": False, "alerts": [],
-                "message": "Live disruption data needs ODPT_KEY."}
-    try:
-        return {"ok": True, "live": True, "alerts": odpt.get_client().live_alerts()}
-    except Exception as e:
-        return {"ok": True, "live": False, "alerts": [], "message": str(e)}
+    net = _network()
+    risk, items, provider = delays.get_live(net)
+    return {"ok": True, "provider": provider,
+            "live": provider != "none",
+            "description": delays.describe_provider(),
+            "alerts": items,
+            "affected_lines": {k: round(v, 2) for k, v in sorted(
+                risk.items(), key=lambda kv: -kv[1]) if v > 0.1}}
 
 
 @app.post("/api/plan")
@@ -182,18 +190,14 @@ def plan(payload: Dict[str, Any] = Body(...)) -> dict:
 
     result = make_plan(origin=origin or "Shinjuku", dest=destination,
                        deadline=deadline, profile=profile, errands=errands,
-                       live_delays=_live_delays(), net=net, model=get_model())
+                       live_delays=_live_delays(net), net=net, model=get_model())
     result["parsed"] = parsed
     result["profile_used"] = {
         "noise": profile.noise, "crowd": profile.crowd,
         "seat_need": profile.seat_need, "unpredictability": profile.unpredictability,
         "lambda_minutes": profile.lambda_minutes, "language": profile.language,
     }
-    if config.live_mode():
-        try:
-            result["alerts"] = odpt.get_client().live_alerts()[:3]
-        except Exception:
-            result["alerts"] = []
+    result["alerts"] = _live_alerts(net)[:3]
     if not result.get("ok"):
         return JSONResponse(status_code=200, content=result)
     return result

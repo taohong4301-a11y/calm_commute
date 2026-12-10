@@ -53,6 +53,14 @@ def llm_order() -> list:
     keyed = {"claude": bool(ANTHROPIC_API_KEY), "gemini": bool(GEMINI_API_KEY)}
     return [p for p in have if keyed[p]]
 
+# --- Live delay source ------------------------------------------------------
+# auto  : ODPT when a key is set, otherwise no live data
+# odpt  : force ODPT (needs ODPT_KEY)
+# yahoo : scrape the public 運行情報 summary page. Opt-in. Intended for your
+#         own use; think before serving it to other people from a public host.
+# none  : baseline per-line estimates only
+DELAY_PROVIDER = os.environ.get("DELAY_PROVIDER", "auto").strip().lower()
+
 # --- Server -----------------------------------------------------------------
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8000"))
@@ -70,13 +78,22 @@ def live_mode() -> bool:
     return bool(ODPT_KEY)
 
 
+def _delay_source_text() -> str:
+    from .delays import describe_provider
+    try:
+        return describe_provider()
+    except Exception:
+        return "per-line baseline estimate"
+
+
 def data_status() -> dict:
     """Shown in the UI so nobody mistakes modelled numbers for measured ones."""
     return {
         "live_odpt": live_mode(),
-        "network_source": "ODPT live" if live_mode() else "bundled central-Tokyo graph",
+        "network_source": ("ODPT live" if live_mode() else
+                           "Tokyo Metro + Toei, 16 lines / 339 stations (ODPT-derived static)"),
         "timetable_source": "ODPT station timetables" if live_mode() else "modelled headways",
-        "delay_source": "ODPT train information (live)" if live_mode() else "per-line baseline estimate",
+        "delay_source": _delay_source_text(),
         "crowding_source": "MLIT congestion survey + time-of-day model (no live occupancy feed exists)",
         "parser": "+".join(llm_order() + ["rules"]),
         "attribution": ATTRIBUTION,
