@@ -200,6 +200,17 @@ def plan(payload: Dict[str, Any] = Body(...)) -> dict:
         deadline = (now + timedelta(hours=2)).replace(second=0, microsecond=0)
 
     supplied = dict(payload.get("profile") or {})
+
+    # Carry the conversation's own adjustments forward. Saying "太吵了" raises
+    # the noise weight and the time budget; the next message must not quietly
+    # reset them back to the sliders.
+    if parsed.get("mode") == "refine" and ctx:
+        for k, v in (ctx.get("sensitivities") or {}).items():
+            if isinstance(v, (int, float)):
+                supplied[k] = v
+        if isinstance(ctx.get("lambda_minutes"), (int, float)):
+            supplied["lambda_minutes"] = ctx["lambda_minutes"]
+
     # A refinement's sensitivities are deliberate, so they override the
     # sliders rather than only filling gaps.
     for k, v in (parsed.get("sensitivities") or {}).items():
@@ -259,8 +270,10 @@ def plan(payload: Dict[str, Any] = Body(...)) -> dict:
         "sensitivities": {"noise": profile.noise, "crowd": profile.crowd,
                           "seat_need": profile.seat_need,
                           "unpredictability": profile.unpredictability},
+        "lambda_minutes": profile.lambda_minutes,
         "constraints": {k: v for k, v in constraints.items()
-                        if k in ("max_transfers",)},
+                        if k in ("max_transfers", "depart_not_before",
+                                 "depart_not_after")},
         "chosen_depart_iso": chosen["depart_iso"] if chosen else None,
         "chosen_signature": [l["line"] for l in chosen["legs"]] if chosen else None,
     }
@@ -319,14 +332,24 @@ def _build_constraints(parsed: Dict[str, Any], ctx: Optional[dict]) -> Dict[str,
     """
     out: Dict[str, Any] = {}
     cons = parsed.get("constraints") or {}
+    prev_cons = (ctx or {}).get("constraints") or {}
 
     if cons.get("max_transfers") is not None:
         out["max_transfers"] = int(cons["max_transfers"])
-    elif ctx and (ctx.get("constraints") or {}).get("max_transfers") is not None:
-        out["max_transfers"] = int(ctx["constraints"]["max_transfers"])
+    elif prev_cons.get("max_transfers") is not None:
+        out["max_transfers"] = int(prev_cons["max_transfers"])
 
     shift = cons.get("depart_shift_minutes")
     anchor = (ctx or {}).get("chosen_depart_iso")
+
+    # Constraints accumulate across the conversation. Someone who asked to
+    # leave 30 minutes earlier and then says "太吵了" still wants to leave
+    # earlier; silently widening the window back out looks like the app forgot.
+    if not shift:
+        for k in ("depart_not_before", "depart_not_after"):
+            if prev_cons.get(k):
+                out[k] = prev_cons[k]
+
     if shift and anchor:
         try:
             base = datetime.fromisoformat(anchor)

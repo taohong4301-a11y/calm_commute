@@ -232,9 +232,111 @@ def test_i18n():
     check("timeline is japanese", r["timeline"][0]["title"] == "家を出る")
 
 
+
+
+def test_conversation():
+    print("conversation")
+    from app.conversation import interpret, shift_from_text
+    now = datetime(2026, 12, 10, 20, 0)
+    prev = {"origin": "Shinjuku", "destination": "Otemachi",
+            "deadline": "2026-12-11T10:00:00", "errands": [],
+            "sensitivities": {}, "constraints": {}}
+
+    # a number can carry the direction on its own, in three languages
+    for text, want in [("早20分钟", (-1, 20)), ("晚30分钟", (1, 30)),
+                       ("20分遅く", (1, 20)), ("15 minutes later", (1, 15)),
+                       ("早半小时", (-1, 30)), ("推迟半个小时", (1, 30))]:
+        check("shift %s" % text, shift_from_text(text) == want,
+              str(shift_from_text(text)))
+
+    # refinements are recognised, new requests are not mistaken for them
+    for text, mode in [("晚一点出发", "refine"), ("有没有不用换乘的", "refine"),
+                       ("太吵了", "refine"), ("想坐下", "refine"),
+                       ("早半小时出发", "refine"),
+                       ("去新宿", "new"), ("大手町10点到", "new")]:
+        got = interpret(text, prev, NET, now)
+        check("mode %s -> %s" % (text, mode), got["mode"] == mode, got["mode"])
+
+    check("no previous plan means no refinement",
+          interpret("晚一点", None, NET, now)["mode"] == "new")
+
+
+def test_api_conversation():
+    print("conversation over the API")
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+
+    d = c.post("/api/plan", json={"text": "明天大手町10点前到，电车太吵我受不了",
+                                  "user": "t-conv"}).json()
+    check("first turn plans", d.get("ok"), str(d.get("message")))
+    check("first turn returns context", bool(d.get("context")))
+    check("replies in Chinese", d["options"][0]["tag"] == "最安静",
+          d["options"][0]["tag"])
+    first_depart = d["options"][0]["depart"]
+
+    d2 = c.post("/api/plan", json={"text": "早半小时出发", "user": "t-conv",
+                                   "context": d["context"]}).json()
+    check("follow-up understood", d2.get("mode") == "refine", str(d2.get("mode")))
+    check("follow-up moves the departure", d2["options"][0]["depart"] != first_depart,
+          "%s -> %s" % (first_depart, d2["options"][0]["depart"]))
+    check("follow-up replies in Chinese",
+          bool(d2.get("reply")) and any("一" <= ch <= "鿿" for ch in d2["reply"]),
+          str(d2.get("reply")))
+
+    d3 = c.post("/api/plan", json={"text": "太吵了，再安静一点", "user": "t-conv",
+                                   "context": d2["context"]}).json()
+    check("time budget rose after 'too loud'",
+          d3["profile_used"]["lambda_minutes"] > d2["profile_used"]["lambda_minutes"],
+          "%s -> %s" % (d2["profile_used"]["lambda_minutes"],
+                        d3["profile_used"]["lambda_minutes"]))
+    check("earlier departure is still honoured",
+          d3["options"][0]["depart"] == d2["options"][0]["depart"],
+          "%s vs %s" % (d2["options"][0]["depart"], d3["options"][0]["depart"]))
+
+    d4 = c.post("/api/plan", json={"text": "有没有不用换乘的", "user": "t-conv",
+                                   "context": d3["context"]}).json()
+    check("constraints accumulate",
+          (d4.get("constraints_applied") or {}).get("max_transfers") == 0
+          and "depart_not_after" in (d4.get("constraints_applied") or {}),
+          str(d4.get("constraints_applied")))
+    check("noise weight persists",
+          d4["profile_used"]["noise"] >= d3["profile_used"]["noise"],
+          "%s -> %s" % (d3["profile_used"]["noise"], d4["profile_used"]["noise"]))
+
+    # an unparsable message mid-conversation must not error
+    d5 = c.post("/api/plan", json={"text": "嗯嗯", "user": "t-conv",
+                                   "context": d4["context"]}).json()
+    check("unparsable follow-up still answers", d5.get("ok"), str(d5.get("message")))
+
+    # with no context at all, we do ask where they are going
+    d6 = c.post("/api/plan", json={"text": "嗯嗯", "user": "t-conv2"})
+    check("no destination and no context asks for one", d6.status_code == 400,
+          str(d6.status_code))
+
+
+def test_delays():
+    print("delay layer")
+    from app import delays
+    risk = {"odpt.Railway:TokyoMetro.Yurakucho": 0.8}
+    spread = delays.apply_diversion(risk, NET)
+    check("disrupted line keeps its risk",
+          spread["odpt.Railway:TokyoMetro.Yurakucho"] >= 0.8)
+    others = {k: v for k, v in spread.items() if k != "odpt.Railway:TokyoMetro.Yurakucho"}
+    check("diversion raises connected lines", any(v > delays.NORMAL_RISK for v in others.values()),
+          str(sorted(others.values(), reverse=True)[:3]))
+    check("diversion stays below the disrupted line",
+          all(v < spread["odpt.Railway:TokyoMetro.Yurakucho"] for v in others.values()))
+    check("no disruption means no diversion", delays.apply_diversion({}, NET) == {})
+    check("status words map to risk",
+          delays.status_to_risk("運転見合わせ") > delays.status_to_risk("列車遅延")
+          > delays.status_to_risk("平常運転"))
+
+
 if __name__ == "__main__":
     for fn in (test_network, test_routes, test_congestion, test_scoring,
-               test_plan, test_parser, test_i18n):
+               test_plan, test_parser, test_i18n, test_conversation,
+               test_api_conversation, test_delays):
         fn()
     print()
     if FAILS:

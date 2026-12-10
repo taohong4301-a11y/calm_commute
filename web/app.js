@@ -461,7 +461,7 @@ async function submit(text) {
     const oLead = (useJa && res.origin.ja) ? res.origin.ja : res.origin.en;
     const dLead = (useJa && res.destination.ja) ? res.destination.ja : res.destination.en;
     if (res.mode !== 'refine') addMsg('bot', esc(t().optionsLead(oLead, dLead, dlTxt)));
-    if (res.lead) addMsg('bot', esc(res.lead));
+    if (res.lead && res.mode !== 'refine') addMsg('bot', esc(res.lead));
     renderOptions(res);
     const lead = res.options[0];
     if (lead && lead.note) addMsg('bot', `<strong>${esc(lead.note)}</strong>`);
