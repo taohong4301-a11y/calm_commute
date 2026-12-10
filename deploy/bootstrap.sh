@@ -106,14 +106,60 @@ if ! command -v nginx >/dev/null; then
   sudo apt-get install -y -qq nginx
 fi
 
-say "Configuring nginx to serve the app on port 80"
-# Plain HTTP on the public IP. Run deploy/enable-https.sh later if you add a
-# domain -- the browser only allows voice input over HTTPS.
+# Do not assume this server is ours alone. Find anything else already enabled.
+OTHERS=()
+for f in /etc/nginx/sites-enabled/*; do
+  [ -e "$f" ] || continue
+  [[ "$(basename "$f")" == "$SERVICE" ]] && continue
+  OTHERS+=("$(basename "$f")")
+done
+
+HAS_DEFAULT_SERVER=0
+if grep -rqs "default_server" /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null; then
+  grep -rls "default_server" /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null     | grep -qv "/${SERVICE}$" && HAS_DEFAULT_SERVER=1
+fi
+
+# SERVER_NAME=calm.example.com   -> share port 80, matched by hostname
+# PUBLIC_PORT=8080               -> own port, never touches the existing site
+SERVER_NAME="${SERVER_NAME:-}"
+PUBLIC_PORT="${PUBLIC_PORT:-}"
+
+if [[ ${#OTHERS[@]} -gt 0 && -z "$SERVER_NAME" && -z "$PUBLIC_PORT" ]]; then
+  PUBLIC_PORT=8080
+  warn "Another site is already enabled here: ${OTHERS[*]}"
+  warn "Not touching it. Serving Calm Commute on port ${PUBLIC_PORT} instead."
+  warn "To share port 80 by hostname instead, re-run with SERVER_NAME=your.domain"
+fi
+
+if [[ -n "$SERVER_NAME" ]]; then
+  LISTEN_LINE="listen 80;
+    listen [::]:80;"
+  NAME_LINE="server_name ${SERVER_NAME};"
+  PUBLIC_URL_PORT=""
+  say "Configuring nginx for ${SERVER_NAME} on port 80 (sharing with existing sites)"
+elif [[ -n "$PUBLIC_PORT" ]]; then
+  LISTEN_LINE="listen ${PUBLIC_PORT};
+    listen [::]:${PUBLIC_PORT};"
+  NAME_LINE="server_name _;"
+  PUBLIC_URL_PORT=":${PUBLIC_PORT}"
+  say "Configuring nginx on port ${PUBLIC_PORT} (leaving port 80 to the existing site)"
+else
+  if [[ "$HAS_DEFAULT_SERVER" -eq 1 ]]; then
+    LISTEN_LINE="listen 80;
+    listen [::]:80;"
+  else
+    LISTEN_LINE="listen 80 default_server;
+    listen [::]:80 default_server;"
+  fi
+  NAME_LINE="server_name _;"
+  PUBLIC_URL_PORT=""
+  say "Configuring nginx to serve the app on port 80"
+fi
+
 sudo tee /etc/nginx/sites-available/$SERVICE >/dev/null <<NGINX
 server {
-    listen 80 default_server;
-    listen [::]:80 default_server;
-    server_name _;
+    $(printf "%b" "$LISTEN_LINE")
+    ${NAME_LINE}
 
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "no-referrer" always;
@@ -134,9 +180,14 @@ server {
 }
 NGINX
 
-sudo rm -f /etc/nginx/sites-enabled/default
 sudo ln -sf /etc/nginx/sites-available/$SERVICE /etc/nginx/sites-enabled/$SERVICE
-sudo nginx -t
+
+if ! sudo nginx -t 2>/dev/null; then
+  warn "nginx rejected the new config; removing it and leaving your setup as it was:"
+  sudo rm -f /etc/nginx/sites-enabled/$SERVICE
+  sudo nginx -t
+  die "Could not add the site without breaking nginx. Nothing was changed."
+fi
 sudo systemctl reload nginx
 
 # ------------------------------------------------------------------ verify
@@ -158,13 +209,16 @@ if [[ "$ok" -ne 1 ]]; then
 fi
 
 IP=$(curl -fsS --max-time 5 https://checkip.amazonaws.com 2>/dev/null || echo "your-server-ip")
+if [[ -n "${PUBLIC_URL_PORT:-}" ]]; then
+  warn "Port ${PUBLIC_PORT} must also be opened in the Lightsail Networking tab."
+fi
 HEALTH=$(curl -fsS "http://127.0.0.1:$PORT_INTERNAL/healthz")
 
 cat <<EOF
 
 $(printf '\033[32m==> Running.\033[0m')
 
-   Open:    http://${IP}/
+   Open:    http://${IP}${PUBLIC_URL_PORT}/
    Health:  ${HEALTH}
    Mode:    $([[ "$USE_DOCKER" -eq 1 ]] && echo "Docker" || echo "virtualenv + systemd")
 
