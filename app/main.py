@@ -129,6 +129,21 @@ def status() -> dict:
     }
 
 
+@app.get("/api/selftest")
+def selftest() -> dict:
+    """Is the language model actually reachable, or are we silently on rules?
+
+    Parsing falls back to rules by design, which means a bad key or a wrong
+    model name is invisible. This calls each configured provider for real and
+    reports the provider's own error message. It never returns the key.
+    """
+    from .nlp import probe
+    result = probe()
+    result["note"] = ("The app works fully on rules alone; a failure here only "
+                      "means free-text parsing is less flexible.")
+    return result
+
+
 @app.get("/api/stations")
 def stations() -> dict:
     return {"ok": True, "stations": _network().known_stations()}

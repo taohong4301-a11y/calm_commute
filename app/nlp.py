@@ -286,6 +286,80 @@ def _call_gemini(text: str) -> Optional[dict]:
         return None
 
 
+def probe(text: str = "Otemachi by 10:00, loud trains are hard") -> dict:
+    """Actually call each configured provider and report what happened.
+
+    The parse path swallows errors and falls back to rules on purpose, so a
+    wrong model name or a rejected key looks exactly like "no key configured".
+    This makes the difference visible instead of silent.
+    """
+    import time as _time
+    out = {"configured": config.llm_order(), "providers": []}
+    for name in config.llm_order():
+        entry = {"provider": name, "model": (config.GEMINI_MODEL if name == "gemini"
+                                             else config.ANTHROPIC_MODEL)}
+        started = _time.time()
+        try:
+            if name == "gemini":
+                status, body = _raw_gemini(text)
+            else:
+                status, body = _raw_claude(text)
+            entry["http_status"] = status
+            entry["ok"] = status == 200
+            if status != 200:
+                # keep the provider's own message, which says things like
+                # "model not found" or "API key not valid"
+                entry["error"] = str(body)[:300]
+            else:
+                entry["parsed_sample"] = str(body)[:200]
+        except Exception as e:
+            entry["ok"] = False
+            entry["error"] = "%s: %s" % (type(e).__name__, str(e)[:200])
+        entry["ms"] = int((_time.time() - started) * 1000)
+        out["providers"].append(entry)
+    out["ok"] = any(p.get("ok") for p in out["providers"])
+    out["effective_parser"] = "+".join(
+        [p["provider"] for p in out["providers"] if p.get("ok")] + ["rules"])
+    return out
+
+
+def _raw_gemini(text: str):
+    import requests
+    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+           "%s:generateContent" % config.GEMINI_MODEL)
+    r = requests.post(
+        url,
+        headers={"content-type": "application/json",
+                 "x-goog-api-key": config.GEMINI_API_KEY},
+        json={"systemInstruction": {"parts": [{"text": SYSTEM}]},
+              "contents": [{"role": "user", "parts": [{"text": text}]}],
+              "generationConfig": {"temperature": 0,
+                                   "responseMimeType": "application/json",
+                                   "maxOutputTokens": 600}},
+        timeout=25)
+    if r.status_code != 200:
+        return r.status_code, r.text
+    cands = r.json().get("candidates") or []
+    parts = (cands[0].get("content") or {}).get("parts") or [] if cands else []
+    return 200, "".join(p.get("text", "") for p in parts)
+
+
+def _raw_claude(text: str):
+    import requests
+    r = requests.post(
+        "https://api.anthropic.com/v1/messages",
+        headers={"x-api-key": config.ANTHROPIC_API_KEY,
+                 "anthropic-version": "2023-06-01",
+                 "content-type": "application/json"},
+        json={"model": config.ANTHROPIC_MODEL, "max_tokens": 600,
+              "system": SYSTEM, "messages": [{"role": "user", "content": text}]},
+        timeout=25)
+    if r.status_code != 200:
+        return r.status_code, r.text
+    blocks = r.json().get("content", [])
+    return 200, "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+
+
 def llm_parse(text: str, now: Optional[datetime] = None) -> Optional[dict]:
     """Try configured providers in order; None if all are absent or fail."""
     callers = {"claude": _call_claude, "gemini": _call_gemini}
