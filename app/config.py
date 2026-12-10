@@ -9,6 +9,33 @@ import os
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def _load_dotenv() -> None:
+    """Read .env next to the project root, without adding a dependency.
+
+    Docker gets these through env_file and systemd through EnvironmentFile, so
+    this exists for running locally: `python -m uvicorn app.main:app` should
+    pick up the same .env those two use. Real environment variables always
+    win, so exporting one still overrides the file.
+    """
+    path = ROOT / ".env"
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_dotenv()
 DATA = ROOT / "data"
 WEB = ROOT / "web"
 CACHE = ROOT / "cache"

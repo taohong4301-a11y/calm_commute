@@ -51,6 +51,34 @@ const STR = {
     crowd_m: 'Crowding', noise_m: 'Noise', xfer_m: 'Transfers', delay_m: 'Delay risk',
     seatpen_m: 'No seat',
   },
+  zh: {
+    title: '静行东京',
+    tag: '不是最快的路线，而是时间内赶得上的、最安静的那条。',
+    placeholder: '说出或输入你要去哪里…',
+    profHead: '我的感官设置',
+    profHint: '只调你需要的。下次查询即生效。',
+    noise: '噪音', crowd: '拥挤', seat: '需要座位',
+    unc: '延误和意外', lambda: '为安静愿意多花的时间（分钟）',
+    empty: '告诉我你要去哪，方案会显示在这里。',
+    planTitle: '你的安静行程',
+    chartHead: '各出发时刻的感官负荷', chartSub: '按你的设置计算',
+    breakHead: '负荷构成',
+    tlHead: '从家到目的地',
+    fbHead: '这趟出行怎么样？',
+    low: '低', medium: '中', high: '高', pick: '当前选择',
+    thinking: '正在计算方案…',
+    examples: [
+      '明天大手町10点前到，电车太吵我受不了，还要去趟药店',
+      '从新宿到九段下，8点45前到，很怕挤',
+      '西船橋到大手町，9点前到，我想有座位',
+    ],
+    fb: { fine: '还不错', too_loud: '太吵了', too_crowded: '太挤了',
+          no_seat: '没坐到', delays_hurt: '延误很难受', too_slow: '太慢了' },
+    intro: '告诉我你要去哪、几点前到。我会找出时间内赶得上的最安静走法，并告诉你它要多花多少时间。',
+    optionsLead: (o, d, t) => `从${o}到${d}，${t} 前到达，这是 3 个方案。点一个看具体差别。`,
+    crowd_m: '拥挤', noise_m: '噪音', xfer_m: '换乘', delay_m: '延误风险',
+    seatpen_m: '没有座位',
+  },
   ja: {
     title: 'カームコミュート',
     tag: '最速ではなく、時間内に着ける一番静かなルートを。',
@@ -84,6 +112,7 @@ const STR = {
 let LANG = 'en';
 let LAST = null;        // last plan response
 let LAST_QUERY = '';    // so a language switch can re-ask in the new language
+let CONTEXT = null;     // last plan's parameters, so follow-ups mean something
 let SELECTED = 'calmest';
 let STATUS = null;
 
@@ -101,10 +130,17 @@ function readProfile() {
   };
 }
 
+const BANDS = {
+  en: ['very sensitive', 'sensitive', 'not sensitive'],
+  ja: ['とても敏感', '敏感', '気にならない'],
+  zh: ['非常敏感', '比较敏感', '不太在意'],
+};
+
 function bandWord(v) {
-  if (v >= 0.75) return LANG === 'ja' ? 'とても敏感' : 'very sensitive';
-  if (v >= 0.45) return LANG === 'ja' ? '敏感' : 'sensitive';
-  return LANG === 'ja' ? '気にならない' : 'not sensitive';
+  const b = BANDS[LANG] || BANDS.en;
+  if (v >= 0.75) return b[0];
+  if (v >= 0.45) return b[1];
+  return b[2];
 }
 
 function renderChips() {
@@ -113,16 +149,17 @@ function renderChips() {
     `${t().noise}: ${bandWord(p.noise)}`,
     `${t().crowd}: ${bandWord(p.crowd)}`,
   ];
-  if (p.seat_need >= 0.5) chips.push(LANG === 'ja' ? '座席が必要' : 'Needs a seat');
-  if (p.unpredictability >= 0.7) chips.push(LANG === 'ja' ? '遅延がつらい' : 'Delays are hard');
-  chips.push(`${p.lambda_minutes} ${LANG === 'ja' ? '分まで許容' : 'min trade'}`);
+  const L = (en, ja, zh) => (LANG === 'ja' ? ja : LANG === 'zh' ? zh : en);
+  if (p.seat_need >= 0.5) chips.push(L('Needs a seat', '座席が必要', '需要座位'));
+  if (p.unpredictability >= 0.7) chips.push(L('Delays are hard', '遅延がつらい', '延误很难受'));
+  chips.push(`${p.lambda_minutes} ${L('min trade', '分まで許容', '分钟可接受')}`);
   $('chipRow').innerHTML = chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('');
 
   $('vNoise').textContent = bandWord(p.noise);
   $('vCrowd').textContent = bandWord(p.crowd);
   $('vSeat').textContent = bandWord(p.seat_need);
   $('vUnc').textContent = bandWord(p.unpredictability);
-  $('vLambda').textContent = p.lambda_minutes + (LANG === 'ja' ? ' 分' : ' min');
+  $('vLambda').textContent = p.lambda_minutes + (LANG === 'en' ? ' min' : ' 分');
 
   try { localStorage.setItem('cc_profile', JSON.stringify(p)); } catch (e) { /* ignore */ }
 }
@@ -160,6 +197,7 @@ function applyLang() {
   $('fbHead').textContent = s.fbHead;
   $('langEn').setAttribute('aria-pressed', String(LANG === 'en'));
   $('langJa').setAttribute('aria-pressed', String(LANG === 'ja'));
+  if ($('langZh')) $('langZh').setAttribute('aria-pressed', String(LANG === 'zh'));
   document.documentElement.lang = LANG;
   renderExamples();
   renderChips();
@@ -208,7 +246,7 @@ function renderOptions(res) {
       </span>
       <span class="times">
         <span class="depart">${esc(o.depart)}</span>
-        <span class="arrive">${LANG === 'ja' ? '着' : 'arrive'} ${esc(o.arrive)} · ${o.minutes}${LANG === 'ja' ? '分' : ' min'}</span>
+        <span class="arrive">${LANG === 'en' ? 'arrive' : '到'} ${esc(o.arrive)} · ${o.minutes}${LANG === 'en' ? ' min' : '分'}</span>
       </span>
       <span class="detail">${esc(o.detail)}</span>
     </button>`).join('');
@@ -239,10 +277,12 @@ function renderPlan(res) {
   const o = selectedOption(res);
   const dl = new Date(res.deadline);
   const dlTxt = dl.getHours() + ':' + String(dl.getMinutes()).padStart(2, '0');
-  const oName = (LANG === 'ja' && res.origin.ja) ? res.origin.ja : res.origin.en.toUpperCase();
-  const dName = (LANG === 'ja' && res.destination.ja) ? res.destination.ja : res.destination.en.toUpperCase();
-  $('planKicker').textContent = LANG === 'ja'
-    ? `${oName} → ${dName} · ${dlTxt}までに到着`
+  const cjk = (LANG === 'ja' || LANG === 'zh');
+  const oName = (cjk && res.origin.ja) ? res.origin.ja : res.origin.en.toUpperCase();
+  const dName = (cjk && res.destination.ja) ? res.destination.ja : res.destination.en.toUpperCase();
+  $('planKicker').textContent =
+      LANG === 'ja' ? `${oName} → ${dName} · ${dlTxt}までに到着`
+    : LANG === 'zh' ? `${oName} → ${dName} · ${dlTxt} 前到达`
     : `${oName} → ${dName} · BY ${dlTxt}`;
   $('planTitle').textContent = t().planTitle;
 
@@ -294,7 +334,8 @@ function renderMeters(o) {
     [t().delay_m, c.delay_risk],
   ];
   if (c.seat_penalty > 0.01) rows.push([t().seatpen_m, c.seat_penalty]);
-  $('breakSub').textContent = `${LANG === 'ja' ? '総合' : 'overall'} ${Math.round(o.load * 100)}% · ${esc(t()[o.load_band])}`;
+  const overall = LANG === 'ja' ? '総合' : LANG === 'zh' ? '总体' : 'overall';
+  $('breakSub').textContent = `${overall} ${Math.round(o.load * 100)}% · ${esc(t()[o.load_band])}`;
   $('meters').innerHTML = rows.map(([name, v]) => {
     const pct = Math.round((v || 0) * 100);
     return `<div class="meter">
@@ -400,7 +441,7 @@ async function submit(text) {
   try {
     const r = await fetch('/api/plan', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text, user: USER, profile: readProfile() }),
+      body: JSON.stringify({ text, user: USER, profile: readProfile(), context: CONTEXT }),
     });
     const res = await r.json();
     thinking.remove();
@@ -410,12 +451,16 @@ async function submit(text) {
       return;
     }
     LAST = res;
+    CONTEXT = res.context || CONTEXT;
     SELECTED = (res.options[0] && res.options[0].key) || 'calmest';
+    // A follow-up gets a direct answer first, including "I could not do that".
+    if (res.reply) addMsg('bot', esc(res.reply));
     const dl = new Date(res.deadline);
     const dlTxt = dl.getHours() + ':' + String(dl.getMinutes()).padStart(2, '0');
-    const oLead = (LANG === 'ja' && res.origin.ja) ? res.origin.ja : res.origin.en;
-    const dLead = (LANG === 'ja' && res.destination.ja) ? res.destination.ja : res.destination.en;
-    addMsg('bot', esc(t().optionsLead(oLead, dLead, dlTxt)));
+    const useJa = (LANG === 'ja' || LANG === 'zh');
+    const oLead = (useJa && res.origin.ja) ? res.origin.ja : res.origin.en;
+    const dLead = (useJa && res.destination.ja) ? res.destination.ja : res.destination.en;
+    if (res.mode !== 'refine') addMsg('bot', esc(t().optionsLead(oLead, dLead, dlTxt)));
     if (res.lead) addMsg('bot', esc(res.lead));
     renderOptions(res);
     const lead = res.options[0];
@@ -449,6 +494,7 @@ function wire() {
   const setLang = (l) => {
     if (LANG === l) return;
     LANG = l;
+    CONTEXT = null;
     try { localStorage.setItem('cc_lang', l); } catch (e) { /* ignore */ }
     applyLang();
     // The plan text comes from the server in the chosen language, so re-ask
@@ -457,6 +503,7 @@ function wire() {
   };
   $('langEn').addEventListener('click', () => setLang('en'));
   $('langJa').addEventListener('click', () => setLang('ja'));
+  if ($('langZh')) $('langZh').addEventListener('click', () => setLang('zh'));
 
   // Voice input where the browser offers it; the button hides otherwise.
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -467,7 +514,7 @@ function wire() {
     $('micBtn').addEventListener('click', () => {
       if (listening && rec) { rec.stop(); return; }
       rec = new SR();
-      rec.lang = LANG === 'ja' ? 'ja-JP' : 'en-US';
+      rec.lang = LANG === 'ja' ? 'ja-JP' : LANG === 'zh' ? 'zh-CN' : 'en-US';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       rec.onresult = (ev) => {
@@ -492,7 +539,7 @@ async function boot() {
     STATUS = await r.json();
   } catch (e) { STATUS = null; }
   const saved = (() => { try { return localStorage.getItem('cc_lang'); } catch (e) { return null; } })();
-  if (saved === 'ja' || saved === 'en') LANG = saved;
+  if (saved === 'ja' || saved === 'en' || saved === 'zh') LANG = saved;
   applyLang();
   addMsg('bot', esc(t().intro));
 }

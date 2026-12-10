@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from . import config, delays, odpt
 from .congestion import get_model
 from .network import Network, get_network
+from . import conversation
 from .nlp import parse as parse_text
 from .planner import plan as make_plan
 from .sensory import Profile
@@ -151,14 +152,23 @@ def plan(payload: Dict[str, Any] = Body(...)) -> dict:
     now = datetime.now()
 
     text = (payload.get("text") or "").strip()
+    ctx = payload.get("context") if isinstance(payload.get("context"), dict) else None
+
     parsed: Dict[str, Any] = {}
     if text:
-        parsed = parse_text(text, net, now)
+        # Interpret in the light of the plan already on screen: "晚一点" only
+        # means something relative to the last answer.
+        parsed = conversation.interpret(text, ctx, net, now)
 
     origin = payload.get("origin") or parsed.get("origin")
     destination = payload.get("destination") or parsed.get("destination")
+    if parsed.get("mode") == "refine" and ctx:
+        origin = origin or ctx.get("origin")
+        destination = destination or ctx.get("destination")
 
     deadline_raw = payload.get("deadline") or parsed.get("deadline")
+    if not deadline_raw and parsed.get("mode") == "refine" and ctx:
+        deadline_raw = ctx.get("deadline")
     deadline: Optional[datetime] = None
     if deadline_raw:
         try:
@@ -167,31 +177,66 @@ def plan(payload: Dict[str, Any] = Body(...)) -> dict:
             from .nlp import parse_time
             deadline = parse_time(str(deadline_raw), now)
 
+    # A conversation is already under way: if we could not pick a destination
+    # out of this message, carry the previous trip forward rather than
+    # answering an error. Re-planning the same trip is always better than
+    # telling someone who is mid-conversation that we understood nothing.
+    if not destination and ctx and ctx.get("destination"):
+        destination = ctx.get("destination")
+        origin = origin or ctx.get("origin")
+        parsed["mode"] = parsed.get("mode") or "new"
+        parsed["carried_over"] = True
+
     if not destination:
+        from .i18n import norm_lang, t as T
+        lang0 = norm_lang((payload.get("profile") or {}).get("language")
+                          or parsed.get("language") or "en")
         return JSONResponse(status_code=400, content={
             "ok": False, "error": "no_destination",
-            "message": "Tell me where you need to get to, for example "
-                       "\"Otemachi by 10:00\".",
+            "message": T(lang0, "err.no_destination"),
             "parsed": parsed})
     if not deadline:
         # no stated deadline: plan for arriving within the next two hours
         deadline = (now + timedelta(hours=2)).replace(second=0, microsecond=0)
 
     supplied = dict(payload.get("profile") or {})
+    # A refinement's sensitivities are deliberate, so they override the
+    # sliders rather than only filling gaps.
     for k, v in (parsed.get("sensitivities") or {}).items():
-        supplied.setdefault(k, v)
+        if parsed.get("mode") == "refine":
+            supplied[k] = v
+        else:
+            supplied.setdefault(k, v)
     if parsed.get("language"):
         supplied.setdefault("language", parsed["language"])
+
+    delta = parsed.get("profile_delta") or {}
+    if isinstance(delta.get("lambda_minutes"), (int, float)):
+        base_lambda = supplied.get("lambda_minutes")
+        if base_lambda is None:
+            base_lambda = _profile_for(payload.get("user"), None).lambda_minutes
+        supplied["lambda_minutes"] = max(0.0, min(180.0,
+                                                  float(base_lambda) + float(delta["lambda_minutes"])))
     profile = _profile_for(payload.get("user"), supplied)
 
     errands = payload.get("errands")
     if errands is None:
         errands = parsed.get("errands") or []
+        if not errands and parsed.get("mode") == "refine" and ctx:
+            errands = ctx.get("errands") or []
+
+    constraints = _build_constraints(parsed, ctx)
 
     result = make_plan(origin=origin or "Shinjuku", dest=destination,
                        deadline=deadline, profile=profile, errands=errands,
-                       live_delays=_live_delays(net), net=net, model=get_model())
+                       live_delays=_live_delays(net), net=net, model=get_model(),
+                       constraints=constraints)
     result["parsed"] = parsed
+    result["mode"] = parsed.get("mode", "new")
+    result["changes"] = localise_changes(parsed.get("changes"),
+                                        profile.language)
+    if parsed.get("reply"):
+        result["reply"] = parsed["reply"]
     result["profile_used"] = {
         "noise": profile.noise, "crowd": profile.crowd,
         "seat_need": profile.seat_need, "unpredictability": profile.unpredictability,
@@ -200,7 +245,102 @@ def plan(payload: Dict[str, Any] = Body(...)) -> dict:
     result["alerts"] = _live_alerts(net)[:3]
     if not result.get("ok"):
         return JSONResponse(status_code=200, content=result)
+
+    if not result.get("reply"):
+        result["reply"] = _compose_reply(parsed, result, profile.language)
+
+    # Everything the next turn needs to understand a follow-up.
+    chosen = result["options"][0] if result.get("options") else None
+    result["context"] = {
+        "origin": result["origin"]["en"],
+        "destination": result["destination"]["en"],
+        "deadline": result["deadline"],
+        "errands": errands,
+        "sensitivities": {"noise": profile.noise, "crowd": profile.crowd,
+                          "seat_need": profile.seat_need,
+                          "unpredictability": profile.unpredictability},
+        "constraints": {k: v for k, v in constraints.items()
+                        if k in ("max_transfers",)},
+        "chosen_depart_iso": chosen["depart_iso"] if chosen else None,
+        "chosen_signature": [l["line"] for l in chosen["legs"]] if chosen else None,
+    }
     return result
+
+
+def _compose_reply(parsed: Dict[str, Any], result: Dict[str, Any], lang: str) -> Optional[str]:
+    """Say what actually happened, including when the answer is 'I could not'.
+
+    A refinement that changes nothing looks broken unless we explain why, and
+    the honest reason is usually that the request is already impossible:
+    there is no later train, or no step-free route.
+    """
+    from .i18n import t as T
+    if parsed.get("mode") != "refine":
+        return None
+    from .i18n import norm_lang
+    lang = norm_lang(lang)
+    relaxed = result.get("constraints_relaxed") or []
+    cons = parsed.get("constraints") or {}
+
+    if "depart_shift" in relaxed:
+        shift = cons.get("depart_shift_minutes", 0)
+        return T(lang, "reply.no_later" if shift > 0 else "reply.no_earlier")
+    if "max_transfers" in relaxed:
+        return T(lang, "reply.no_direct")
+
+    changes = localise_changes(parsed.get("changes"), lang)
+    if changes:
+        return T(lang, "reply.applied", changes="; ".join(changes))
+    return T(lang, "reply.nothing")
+
+
+def localise_changes(changes, lang: str):
+    """The refinement layer emits (i18n key, params); render them here, where
+    the language is known. Plain strings pass through, so the LLM path (which
+    already answers in the user's language) still works."""
+    from .i18n import t as T
+    out = []
+    for c in changes or []:
+        if isinstance(c, str):
+            out.append(c)
+        elif isinstance(c, (list, tuple)) and c:
+            key = c[0]
+            params = c[1] if len(c) > 1 and isinstance(c[1], dict) else {}
+            out.append(T(lang, key, **params))
+    return out
+
+
+def _build_constraints(parsed: Dict[str, Any], ctx: Optional[dict]) -> Dict[str, Any]:
+    """Turn a conversational refinement into planner constraints.
+
+    'later' is relative to the departure the person is looking at, so it needs
+    the previous chosen departure; without it the shift has no anchor and is
+    dropped rather than guessed.
+    """
+    out: Dict[str, Any] = {}
+    cons = parsed.get("constraints") or {}
+
+    if cons.get("max_transfers") is not None:
+        out["max_transfers"] = int(cons["max_transfers"])
+    elif ctx and (ctx.get("constraints") or {}).get("max_transfers") is not None:
+        out["max_transfers"] = int(ctx["constraints"]["max_transfers"])
+
+    shift = cons.get("depart_shift_minutes")
+    anchor = (ctx or {}).get("chosen_depart_iso")
+    if shift and anchor:
+        try:
+            base = datetime.fromisoformat(anchor)
+        except (ValueError, TypeError):
+            base = None
+        if base:
+            if shift > 0:
+                out["depart_not_before"] = (base + timedelta(minutes=int(shift))).isoformat()
+            else:
+                out["depart_not_after"] = (base + timedelta(minutes=int(shift))).isoformat()
+
+    if cons.get("exclude_signature"):
+        out["exclude_signature"] = cons["exclude_signature"]
+    return out
 
 
 @app.post("/api/feedback")

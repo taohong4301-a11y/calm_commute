@@ -49,9 +49,25 @@ S: Dict[str, Dict[str, Any]] = {
         "tl.errand.note": "Quietest around this time (busyness {busy}/100). {extra}",
         "tl.errand.unknown": "I do not have busyness data for this yet, so I cannot say when it is quietest.",
 
+        "change.later": "depart about {min} min later",
+        "change.earlier": "depart about {min} min earlier",
+        "change.no_transfers": "no transfers",
+        "change.noise": "more weight on noise",
+        "change.crowd": "more weight on crowding",
+        "change.seat": "more weight on getting a seat",
+        "change.calmer": "prefer calmer, accept more time",
+        "change.faster": "prefer quicker, accept more load",
+        "change.another": "a different route",
+        "reply.no_later": "That is already the last departure that still gets you there in time, so I have kept it.",
+        "reply.no_earlier": "I cannot go earlier than that and still have trains running, so I have kept it.",
+        "reply.no_direct": "There is no route without a transfer between these two, so I have kept the best one with a change.",
+        "reply.applied": "Done: {changes}.",
+        "reply.already": "That is already the case for this plan, so nothing changed.",
+        "reply.nothing": "I have kept the plan as it was.",
         "band.low": "low", "band.medium": "medium", "band.high": "high",
         "stop": "stop", "stops": "stops",
 
+        "err.no_destination": "Tell me where you need to get to, for example \"Otemachi by 10:00\".",
         "err.no_route": "I could not find a route from {a} to {b} on the lines I have. Try a station on the Tokyo Metro or Toei network.",
         "err.tight": "Nothing on these lines arrives by {time} with a little buffer. The quickest route takes about {min} minutes.",
         "err.no_service": "Trains are not running then. The subway runs roughly 05:00 to 00:30, and your deadline of {time} falls outside that.",
@@ -97,18 +113,112 @@ S: Dict[str, Dict[str, Any]] = {
         "tl.errand.note": "この時間帯が一番空いています（混み具合 {busy}/100）。{extra}",
         "tl.errand.unknown": "この場所の混み具合データがまだないため、空いている時間はお伝えできません。",
 
+        "change.later": "出発を約{min}分遅く",
+        "change.earlier": "出発を約{min}分早く",
+        "change.no_transfers": "乗り換えなし",
+        "change.noise": "音の重みを上げる",
+        "change.crowd": "混雑の重みを上げる",
+        "change.seat": "座れることの重みを上げる",
+        "change.calmer": "静かさを優先（時間は譲る）",
+        "change.faster": "速さを優先（負荷は譲る）",
+        "change.another": "別の経路",
+        "reply.no_later": "それが時間内に間に合う最終の出発なので、そのままにしました。",
+        "reply.no_earlier": "これより早いと電車がまだ動いていないので、そのままにしました。",
+        "reply.no_direct": "この区間に乗り換えなしの経路はないため、乗り換え1回で一番良いものを残しました。",
+        "reply.applied": "{changes}に変更しました。",
+        "reply.already": "このプランはすでにその条件を満たしています。",
+        "reply.nothing": "プランはそのままにしました。",
         "band.low": "低", "band.medium": "中", "band.high": "高",
         "stop": "駅", "stops": "駅",
 
+        "err.no_destination": "行き先を教えてください。例：「大手町に10時までに」",
         "err.no_route": "手持ちの路線では{a}から{b}への経路が見つかりませんでした。東京メトロ・都営地下鉄の駅でお試しください。",
         "err.tight": "この路線で{time}までに余裕をもって着く便がありません。最短でも約{min}分かかります。",
         "err.no_service": "その時間は電車が動いていません。地下鉄はおおむね5:00〜0:30の運行で、ご指定の{time}は運行時間外です。",
     },
+    "zh": {
+        "tag.calmest": "最安静",
+        "tag.balanced": "折中",
+        "tag.fastest": "最晚出发",
+        "tag.alt_route": "另一条路线",
+        "tag.alt_time": "另一个时刻",
+
+        "note.calmest.big": "比最晚那班早走 {min} 分钟，感官负荷降到约 {pct}%。",
+        "note.calmest.small": "比最晚那班早走 {min} 分钟，负荷略有下降。",
+        "note.calmest.plain": "这个时间段里最安静的一班。",
+        "note.fastest.cost": "时间内赶得上的最晚一班。比最安静的那班多约 {pts} 点负荷。",
+        "note.fastest.plain": "时间内赶得上的最晚一班。",
+        "note.balanced": "折中方案：留有余量，又避开最挤的时候。",
+        "note.alt_route": "绕行方案，走 {lines}。",
+        "note.alt_route.direct": "不用换乘。",
+        "note.alt_route.worse": "有更安静的选择，但你熟悉这条路的话也可以。",
+        "note.alt_route.similar": "安静程度差不多，可以当作停运时的备选记下来。",
+        "note.alt_time": "如果第一个方案不合适，这是另一个出发时刻。",
+
+        "lead.no_tradeoff": "这个时间段不用取舍：时间内赶得上的最晚一班，同时也是最安静的一班，因为高峰已经过去了。下面附上其他路线供对比。",
+
+        "detail.from": "从{station}乘{line}",
+        "detail.car": "{car}号车厢",
+        "detail.seat": "有座几率约 {pct}%",
+        "detail.no_transfers": "无需换乘",
+        "detail.transfers": "换乘 {n} 次",
+        "detail.transfers.plural": "换乘 {n} 次",
+
+        "tl.leave_home": "出门",
+        "tl.leave_home.note": "到车站预留 {min} 分钟。小路通常比主干道安静。",
+        "tl.station": "{station}站",
+        "tl.station.note": "尽量走边上的检票口：中央通道在早高峰最挤也最吵。",
+        "tl.ride": "{line} {car}号车厢",
+        "tl.ride.note": "{a}→{b}，{stops}站，约 {min} 分钟。有座几率约 {seat}%。拥挤度{band}。",
+        "tl.change": "在{station}换乘",
+        "tl.change.note": "在{station}换乘，约 {min} 分钟。",
+        "tl.arrive": "到达{station}",
+        "tl.arrive.note": "有安静出口的话走那边，到了先缓一下再继续。",
+        "tl.errand.note": "这个时段最空（拥挤度 {busy}/100）。{extra}",
+        "tl.errand.unknown": "还没有这个地点的人流数据，没法告诉你什么时候最空。",
+
+        "band.low": "低", "band.medium": "中", "band.high": "高",
+        "stop": "站", "stops": "站",
+
+        "change.later": "出发时间推迟约 {min} 分钟",
+        "change.earlier": "出发时间提前约 {min} 分钟",
+        "change.no_transfers": "不换乘",
+        "change.noise": "提高噪音的权重",
+        "change.crowd": "提高拥挤的权重",
+        "change.seat": "提高有座的权重",
+        "change.calmer": "优先安静，可以多花时间",
+        "change.faster": "优先快，可以多承受一点负荷",
+        "change.another": "换一条路线",
+        "reply.no_later": "那已经是时间内赶得上的最后一班了，所以保持不变。",
+        "reply.no_earlier": "再早电车还没开始运行，所以保持不变。",
+        "reply.no_direct": "这两站之间没有不用换乘的路线，所以保留了换乘一次的最优方案。",
+        "reply.applied": "已调整：{changes}。",
+        "reply.already": "当前方案已经满足这个条件了。",
+        "reply.nothing": "方案保持不变。",
+
+        "err.no_destination": "告诉我你要去哪，例如「大手町10点前到」。",
+        "err.no_route": "现有线路里找不到从{a}到{b}的路线。请换一个东京地铁或都营地铁的车站试试。",
+        "err.tight": "这条线路没有能在 {time} 前留出余量到达的班次。最快也要约 {min} 分钟。",
+        "err.no_service": "那个时间电车还没运行。地铁大致是 5:00～0:30，你指定的 {time} 不在运行时间内。",
+    },
 }
 
 
+LANGS = ("en", "ja", "zh")
+
+
+def norm_lang(lang: str) -> str:
+    """Accept zh-Hans / zh-TW / ja-JP and fall back to English."""
+    lang = (lang or "en").lower()
+    if lang.startswith("zh"):
+        return "zh"
+    if lang.startswith("ja"):
+        return "ja"
+    return lang if lang in LANGS else "en"
+
+
 def t(lang: str, key: str, **kw) -> str:
-    table = S.get(lang) or S["en"]
+    table = S.get(norm_lang(lang)) or S["en"]
     s = table.get(key)
     if s is None:
         s = S["en"].get(key, key)

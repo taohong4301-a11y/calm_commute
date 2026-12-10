@@ -65,17 +65,35 @@ def plan(origin: str, dest: str, deadline: datetime, profile: Profile,
          weekend: Optional[bool] = None,
          live_delays: Optional[Dict[str, float]] = None,
          net: Optional[Network] = None,
-         model: Optional[CongestionModel] = None) -> dict:
+         model: Optional[CongestionModel] = None,
+         constraints: Optional[Dict] = None) -> dict:
     net = net or get_network()
     model = model or get_model()
     if weekend is None:
         weekend = deadline.weekday() >= 5
 
-    lang = (profile.language or "en").lower()
-    if lang not in ("en", "ja"):
-        lang = "en"
+    from .i18n import norm_lang
+    lang = norm_lang(profile.language)
 
-    routes = net.routes(origin, dest, max_routes=4)
+    constraints = dict(constraints or {})
+    routes = net.routes(origin, dest, max_routes=6)
+
+    relaxed: List[str] = []
+    if routes and constraints.get("max_transfers") is not None:
+        cap = int(constraints["max_transfers"])
+        kept = [r for r in routes if r.n_transfers <= cap]
+        if kept:
+            routes = kept
+        else:
+            # asking for something that does not exist is not a failure; say so
+            relaxed.append("max_transfers")
+
+    if routes and constraints.get("exclude_signature"):
+        want_out = tuple(constraints["exclude_signature"])
+        kept = [r for r in routes if r.line_signature != want_out]
+        if kept:
+            routes = kept
+
     if not routes:
         o_en, o_ja = net.display_name(origin)
         d_en, d_ja = net.display_name(dest)
@@ -88,6 +106,29 @@ def plan(origin: str, dest: str, deadline: datetime, profile: Profile,
 
     longest = max(r.total_seconds for r in routes)
     departures = candidate_departures(deadline, longest, model, weekend)
+
+    not_before = constraints.get("depart_not_before")
+    not_after = constraints.get("depart_not_after")
+    if isinstance(not_before, str):
+        try:
+            not_before = datetime.fromisoformat(not_before)
+        except ValueError:
+            not_before = None
+    if isinstance(not_after, str):
+        try:
+            not_after = datetime.fromisoformat(not_after)
+        except ValueError:
+            not_after = None
+
+    if not_before or not_after:
+        window = [d for d in departures
+                  if (not not_before or d >= not_before)
+                  and (not not_after or d <= not_after)]
+        if window:
+            departures = window
+        else:
+            # the shift pushed past what is possible; keep the plan, note it
+            relaxed.append("depart_shift")
 
     scored: List[Scored] = []
     for it in routes:
@@ -129,6 +170,8 @@ def plan(origin: str, dest: str, deadline: datetime, profile: Profile,
         "routes_considered": len(routes),
         "no_tradeoff": no_tradeoff,
         "language": lang,
+        "constraints_applied": {k: v for k, v in constraints.items() if v is not None},
+        "constraints_relaxed": relaxed,
     }
 
     for key, s in options:
@@ -140,11 +183,13 @@ def plan(origin: str, dest: str, deadline: datetime, profile: Profile,
 
 
 def _line_name(leg, lang: str) -> str:
-    return leg.line_name_ja if (lang == "ja" and leg.line_name_ja) else leg.line_name_en
+    if lang in ("ja", "zh") and leg.line_name_ja:
+        return leg.line_name_ja
+    return leg.line_name_en
 
 
 def _st_name(leg, which: str, lang: str) -> str:
-    if lang == "ja":
+    if lang in ("ja", "zh"):
         v = leg.from_ja if which == "from" else leg.to_ja
         if v:
             return v
@@ -319,7 +364,7 @@ def timeline(s: Optional[Scored], net: Network, errands: List[str],
         t = t + timedelta(seconds=l.leg.seconds)
         if i < len(s.itinerary.transfers):
             tr = s.itinerary.transfers[i]
-            st = tr.station_ja if (lang == "ja" and tr.station_ja) else tr.station_en
+            st = tr.station_ja if (lang in ("ja", "zh") and tr.station_ja) else tr.station_en
             note = T(lang, "tl.change.note", station=st, min=tr.minutes)
             if tr.note and lang == "en":
                 note += " " + tr.note
