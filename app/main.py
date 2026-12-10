@@ -17,7 +17,7 @@ import threading
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -437,8 +437,27 @@ def feedback(payload: Dict[str, Any] = Body(...)) -> dict:
         except OSError:
             pass
 
+        if isinstance(payload.get("option"), dict):
+            from . import trainer
+            model = get_model()
+            rates = {lid: model.peak_rate(lid) for lid in model.lines}
+            trainer.train(rates, save=True)
+            model.reload_learned()
+
     return {"ok": True, "profile": profiles[user],
             "message": "Thanks. I'll weight your next plan accordingly."}
+
+
+@app.post("/api/model/train")
+def train_model() -> dict:
+    from . import trainer
+    model = get_model()
+    rates = {lid: model.peak_rate(lid) for lid in model.lines}
+    learned = trainer.train(rates, save=True)
+    model.reload_learned()
+    return {"ok": True, "meta": learned.get("_meta"),
+            "directional_multipliers": learned.get("directional_multipliers"),
+            "noise_bias": learned.get("noise_bias")}
 
 
 @app.get("/api/profile/{user}")
@@ -457,6 +476,11 @@ def index():
     if not f.exists():
         return JSONResponse({"ok": True, "message": "API is up; no web/index.html yet."})
     return FileResponse(str(f))
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return Response(status_code=204)
 
 
 @app.get("/healthz")

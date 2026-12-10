@@ -333,10 +333,71 @@ def test_delays():
           > delays.status_to_risk("平常運転"))
 
 
+def test_accuracy_and_data_reading():
+    print("model accuracy & data reading")
+    # 1. Smooth time_factor without 07:00 drop, peaking around 08:30 not 07:30
+    f655 = MODEL.time_factor(datetime(2026, 12, 10, 6, 55), line_id="odpt.Railway:TokyoMetro.Marunouchi")
+    f700 = MODEL.time_factor(datetime(2026, 12, 10, 7, 0), line_id="odpt.Railway:TokyoMetro.Marunouchi")
+    f730 = MODEL.time_factor(datetime(2026, 12, 10, 7, 30), line_id="odpt.Railway:TokyoMetro.Marunouchi")
+    f830 = MODEL.time_factor(datetime(2026, 12, 10, 8, 30), line_id="odpt.Railway:TokyoMetro.Marunouchi")
+    check("no 07:00 discontinuity drop", f655 < f700, "%.3f vs %.3f" % (f655, f700))
+    check("08:30 peak > 07:30 on Marunouchi", f830 > f730, "%.3f vs %.3f" % (f830, f730))
+
+    # 2. Shinjuku -> Otemachi by 9:00 has a real trade-off (peak is not over at 8:35)
+    p = plan("Shinjuku", "Otemachi", datetime(2026, 12, 10, 9, 0), Profile())
+    check("Shinjuku->Otemachi by 9:00 has trade-off", not p.get("no_tradeoff"), str(p.get("lead")))
+
+    # 3. Directional crowding: morning inbound > outbound; evening outbound > inbound
+    m_in = MODEL.crowding("odpt.Railway:TokyoMetro.Tozai", 0.8, datetime(2026, 12, 10, 8, 15), toward_cbd=1.0)
+    m_out = MODEL.crowding("odpt.Railway:TokyoMetro.Tozai", 0.8, datetime(2026, 12, 10, 8, 15), toward_cbd=-1.0)
+    check("morning inbound Tozai > outbound", m_in > m_out + 0.15, "%.3f vs %.3f" % (m_in, m_out))
+    e_in = MODEL.crowding("odpt.Railway:TokyoMetro.Tozai", 0.8, datetime(2026, 12, 10, 18, 15), toward_cbd=1.0)
+    e_out = MODEL.crowding("odpt.Railway:TokyoMetro.Tozai", 0.8, datetime(2026, 12, 10, 18, 15), toward_cbd=-1.0)
+    check("evening outbound Tozai > inbound", e_out > e_in, "%.3f vs %.3f" % (e_out, e_in))
+
+    # 4. Both-ends terminus boarding detection
+    it_nf = NET.routes("Nishi-funabashi", "Otemachi", max_routes=1)[0]
+    check("Nishi-funabashi (index=23) recognised as terminus", it_nf.legs[0].from_is_terminus)
+
+    # 5. Missing line fallbacks
+    check("Arakawa < NipporiToneri peak rate",
+          MODEL.peak_rate("odpt.Railway:Toei.Arakawa") < MODEL.peak_rate("odpt.Railway:Toei.NipporiToneri"))
+    check("MarunouchiBranch < Marunouchi peak rate",
+          MODEL.peak_rate("odpt.Railway:TokyoMetro.MarunouchiBranch") < MODEL.peak_rate("odpt.Railway:TokyoMetro.Marunouchi"))
+
+    # 6. ODPT departure_times & build_network calibration preservation
+    from app.odpt import OdptClient
+    cli = OdptClient(key="dummy")
+    cli.station_timetable = lambda r, s, calendar="": [{
+        "odpt:stationTimetableObject": [
+            {"odpt:departureTime": "07:52"},
+            {"odpt:departureTime": "08:04"},
+            {"odpt:departureTime": "09:10"},
+        ]
+    }]
+    deps = cli.departure_times("odpt.Railway:TokyoMetro.Tozai", "odpt.Station:TokyoMetro.Tozai.NishiFunabashi",
+                               datetime(2026, 12, 10, 7, 50), datetime(2026, 12, 10, 8, 50))
+    check("ODPT departure_times filters and sorts",
+          [d.strftime("%H:%M") for d in deps] == ["07:52", "08:04"], str(deps))
+
+    # 7. Directional trainer fits inbound/outbound multipliers & /api/model/train works
+    from fastapi.testclient import TestClient
+    from app.main import app as fastapi_app
+    c = TestClient(fastapi_app)
+    tr = c.post("/api/model/train").json()
+    check("/api/model/train succeeds", tr.get("ok"), str(tr))
+    mults = tr.get("directional_multipliers") or {}
+    check("trainer learns Tozai inbound > outbound",
+          mults.get("odpt.Railway:TokyoMetro.Tozai|inbound|morning_peak", 0)
+          > mults.get("odpt.Railway:TokyoMetro.Tozai|outbound|morning_peak", 1),
+          str(mults))
+
+
 if __name__ == "__main__":
     for fn in (test_network, test_routes, test_congestion, test_scoring,
                test_plan, test_parser, test_i18n, test_conversation,
-               test_api_conversation, test_delays):
+               test_api_conversation, test_delays,
+               test_accuracy_and_data_reading):
         fn()
     print()
     if FAILS:

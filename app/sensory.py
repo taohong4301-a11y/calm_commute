@@ -124,14 +124,19 @@ class Scored:
         return load_band(self.load)
 
 
-def transfer_complexity(it: Itinerary) -> float:
+def transfer_complexity(it: Itinerary, model: Optional[CongestionModel] = None,
+                        when: Optional[datetime] = None,
+                        weekend: bool = False) -> float:
     """0..1. Counts transfers, their corridor load and their walking length."""
     if not it.transfers:
         return 0.0
+    time_scale = 1.0
+    if model is not None and when is not None:
+        time_scale = 0.40 + 0.60 * min(1.1, model.time_factor(when, weekend))
     acc = 0.0
     for t in it.transfers:
         walk = min(1.0, t.minutes / 9.0)
-        acc += 0.45 * walk + 0.55 * t.corridor_load
+        acc += 0.45 * walk + 0.55 * min(1.0, t.corridor_load * time_scale)
     # two easy transfers should not score worse than one dreadful one
     per = acc / len(it.transfers)
     count_pen = min(1.0, 0.55 + 0.25 * (len(it.transfers) - 1))
@@ -143,8 +148,10 @@ def pick_car(model: CongestionModel, leg: Leg, when: datetime, profile: Profile,
     """Best car for this person: calmest, with a nudge toward a seat."""
     best_car, best_score = 1, 1e9
     for car in range(1, max(1, leg.cars) + 1):
-        c = model.car_crowding(leg.line_id, leg.centrality, when, car, leg.cars, weekend)
-        seat = model.seat_chance(c, boarding_at_terminus=(leg.from_index in (1, )))
+        c = model.car_crowding(leg.line_id, leg.centrality, when, car, leg.cars,
+                               weekend, toward_cbd=leg.toward_cbd,
+                               bottleneck=leg.bottleneck)
+        seat = model.seat_chance(c, boarding_at_terminus=leg.from_is_terminus)
         score = (0.7 + 0.3 * profile.crowd) * c - profile.seat_need * 0.35 * seat
         if score < best_score:
             best_car, best_score = car, score
@@ -163,8 +170,10 @@ def score(it: Itinerary, depart: datetime, profile: Profile,
 
     for i, leg in enumerate(it.legs):
         car = pick_car(model, leg, t, profile, weekend)
-        c = model.car_crowding(leg.line_id, leg.centrality, t, car, leg.cars, weekend)
-        seat = model.seat_chance(c, boarding_at_terminus=(leg.from_index in (1, )))
+        c = model.car_crowding(leg.line_id, leg.centrality, t, car, leg.cars,
+                               weekend, toward_cbd=leg.toward_cbd,
+                               bottleneck=leg.bottleneck)
+        seat = model.seat_chance(c, boarding_at_terminus=leg.from_is_terminus)
         n = model.noise(leg.line_id, c)
         d = model.delay_risk(leg.line_id, live_delays)
         leg_scores.append(LegScore(leg, car, c, seat, n, d))
@@ -184,7 +193,7 @@ def score(it: Itinerary, depart: datetime, profile: Profile,
     crowd = crowd_acc / weight_acc
     noise = noise_acc / weight_acc
     delay = delay_acc / weight_acc
-    xfer = transfer_complexity(it)
+    xfer = transfer_complexity(it, model=model, when=depart, weekend=weekend)
 
     # A person who needs a seat and gets none carries load the whole way.
     worst_seat = min([ls.seat_chance for ls in leg_scores] or [1.0])

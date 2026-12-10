@@ -26,6 +26,7 @@ import hashlib
 import json
 import os
 import time
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 import requests
@@ -128,6 +129,38 @@ class OdptClient:
             "odpt:calendar": calendar,
         })
 
+    def departure_times(self, railway: str, station_odpt: str,
+                        after: datetime, before: datetime,
+                        weekend: bool = False) -> List[datetime]:
+        """Real departure datetimes in [after, before] from odpt:StationTimetable."""
+        if not self.enabled or not station_odpt:
+            return []
+        cal = ("odpt.Calendar:SaturdayHoliday" if weekend
+               else "odpt.Calendar:Weekday")
+        try:
+            rows = self.station_timetable(railway, station_odpt, calendar=cal)
+        except OdptError:
+            return []
+        base_day = after.replace(hour=0, minute=0, second=0, microsecond=0)
+        seen = set()
+        out: List[datetime] = []
+        for row in rows:
+            for obj in row.get("odpt:stationTimetableObject") or []:
+                hhmm = obj.get("odpt:departureTime")
+                if not hhmm or ":" not in hhmm:
+                    continue
+                try:
+                    hh, mm = (int(x) for x in hhmm.split(":", 1))
+                except ValueError:
+                    continue
+                day_offset = 1 if hh >= 24 else 0
+                dt = base_day + timedelta(days=day_offset, hours=hh % 24, minutes=mm)
+                if after <= dt <= before and dt not in seen:
+                    seen.add(dt)
+                    out.append(dt)
+        out.sort()
+        return out
+
     def train_information(self, operators: Optional[List[str]] = None) -> List[dict]:
         ops = operators or DEFAULT_OPERATORS
         out: List[dict] = []
@@ -139,6 +172,14 @@ class OdptClient:
     def train_locations(self, railway: str) -> List[dict]:
         """Toei publishes these (CC BY 4.0). Tokyo Metro does not."""
         return self._get("odpt:Train", {"odpt:railway": railway}, ttl=config.TTL_LIVE)
+
+    def passenger_survey(self, operators: Optional[List[str]] = None) -> List[dict]:
+        """Station daily passenger counts (Basic licence on Tokyo Metro)."""
+        ops = operators or ["odpt.Operator:TokyoMetro"]
+        out: List[dict] = []
+        for op in ops:
+            out.extend(self._get("odpt:PassengerSurvey", {"odpt:operator": op}))
+        return out
 
     # ------------------------------------------------------------ live delays
     def live_delay_risk(self) -> Dict[str, float]:
@@ -203,10 +244,25 @@ class OdptClient:
     # ---------------------------------------------------- network conversion
     def build_network(self, operators: Optional[List[str]] = None) -> dict:
         """Fetch odpt:Railway + odpt:Station and emit the same JSON shape as
-        data/network.json, so the planner needs no changes at all."""
+        data/network.json, preserving calibrated hop times, car counts, and
+        transfer corridor loads from the bundled network where available."""
         ops = operators or DEFAULT_OPERATORS
         lines: Dict[str, dict] = {}
         name_index: Dict[str, List] = {}
+
+        base_lines: Dict[str, dict] = {}
+        base_transfers: Dict[tuple, dict] = {}
+        try:
+            with open(config.DATA / "network.json", encoding="utf-8") as f:
+                base_raw = json.load(f)
+            base_lines = base_raw.get("lines", {})
+            for tr in base_raw.get("transfers", []):
+                k1 = (tr["station_en"], tr["from_line"], tr["to_line"])
+                k2 = (tr["station_en"], tr["to_line"], tr["from_line"])
+                base_transfers[k1] = tr
+                base_transfers[k2] = tr
+        except (OSError, ValueError):
+            pass
 
         for rw in self.railways(ops):
             rid = rw.get("owl:sameAs") or rw.get("@id")
@@ -240,18 +296,24 @@ class OdptClient:
                                  "name_en": en, "name_ja": ja, "odpt_station": sid})
             if len(stations) < 2:
                 continue
-            lines[rid] = {
+            base_ln = base_lines.get(rid, {})
+            line_obj = {
                 "id": rid,
                 "name_en": titles.get("en") or rw.get("dc:title") or rid.split(".")[-1],
                 "name_ja": titles.get("ja") or rw.get("dc:title") or "",
                 "code": rw.get("odpt:lineCode") or "",
-                "colour": rw.get("odpt:color") or "#2F6F6A",
-                "cars": 10,
-                "hop_seconds": 115,
+                "colour": rw.get("odpt:color") or base_ln.get("colour") or "#2F6F6A",
+                "cars": base_ln.get("cars", 10),
+                "hop_seconds": base_ln.get("hop_seconds", 115),
                 "licence": tier,
                 "stations": stations,
                 "odpt_operator": op,
             }
+            if base_ln.get("hop_seconds_list") and len(base_ln["hop_seconds_list"]) == len(stations) - 1:
+                line_obj["hop_seconds_list"] = base_ln["hop_seconds_list"]
+            if base_ln.get("name_zh"):
+                line_obj["name_zh"] = base_ln["name_zh"]
+            lines[rid] = line_obj
             for st in stations:
                 name_index.setdefault(st["name_en"], []).append((rid, st["index"], st["name_ja"]))
 
@@ -262,9 +324,12 @@ class OdptClient:
             for i in range(len(lst)):
                 for j in range(i + 1, len(lst)):
                     a, b = lst[i], lst[j]
+                    bt = base_transfers.get((name, a[0], b[0]), {})
                     transfers.append({"station_en": name, "station_ja": a[2],
                                       "from_line": a[0], "to_line": b[0],
-                                      "minutes": 4, "corridor_load": 0.45, "note": ""})
+                                      "minutes": bt.get("minutes", 4),
+                                      "corridor_load": bt.get("corridor_load", 0.45),
+                                      "note": bt.get("note", "")})
 
         return {"_meta": {"what": "Built live from ODPT odpt:Railway + odpt:Station",
                           "built": time.strftime("%Y-%m-%d %H:%M:%S"),

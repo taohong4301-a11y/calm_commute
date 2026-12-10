@@ -61,6 +61,12 @@ class Leg:
     seconds: int
     # mean centrality of the stations passed, 0..1 -- drives the crowding model
     centrality: float = 0.0
+    # -1..+1: +1 = heading toward CBD, -1 = heading away from CBD, 0 = tangential
+    toward_cbd: float = 0.0
+    # True when boarding at either terminus of the line (index 1 or N)
+    from_is_terminus: bool = False
+    # 0..1 overlap with the line's MLIT surveyed most-congested section
+    bottleneck: float = 0.0
 
 
 @dataclass
@@ -138,6 +144,39 @@ class Network:
             self._transfers[b].append((a, t_ba))
 
         self.centrality = self._compute_centrality()
+        self._bottleneck_span = self._load_bottleneck_spans()
+
+    def _load_bottleneck_spans(self) -> Dict[str, Tuple[int, int]]:
+        spans: Dict[str, Tuple[int, int]] = {}
+        try:
+            with open(config.DATA / "congestion_rates.json", encoding="utf-8") as f:
+                raw = json.load(f).get("lines", {})
+        except (OSError, ValueError):
+            return spans
+        for lid, row in raw.items():
+            sec = row.get("section") or ""
+            if "→" not in sec or lid not in self.lines:
+                continue
+            a_raw, b_raw = sec.split("→", 1)
+            a_name = a_raw.split("(")[0].strip()
+            b_name = b_raw.split("(")[0].strip()
+            na = self._find_node(lid, norm(a_name))
+            nb = self._find_node(lid, norm(b_name))
+            if na and nb:
+                spans[lid] = (min(na[1], nb[1]), max(na[1], nb[1]))
+        return spans
+
+    def leg_bottleneck(self, line_id: str, i: int, j: int) -> float:
+        span = self._bottleneck_span.get(line_id)
+        if not span:
+            return 0.0
+        b_lo, b_hi = span
+        lo, hi = min(i, j), max(i, j)
+        overlap = max(0, min(hi, b_hi) - max(lo, b_lo))
+        if overlap <= 0:
+            return 0.0
+        span_len = max(1, b_hi - b_lo)
+        return min(1.0, overlap / float(span_len))
 
     # ------------------------------------------------------------------ lookup
     def _find_node(self, line_id: str, nname: str) -> Optional[Tuple[str, int]]:
@@ -311,13 +350,20 @@ class Network:
         b = self._by_line_index[(line_id, j)]
         stops = abs(j - i)
         secs = self.ride_seconds(line_id, i, j)
+        c_from = self.centrality.get((line_id, i), 0.3)
+        c_to = self.centrality.get((line_id, j), 0.3)
+        toward_cbd = max(-1.0, min(1.0, (c_to - c_from) / 0.25))
+        n_stations = len(ln["stations"])
         return Leg(line_id=line_id, line_name_en=ln["name_en"], line_name_ja=ln["name_ja"],
                    line_colour=ln.get("colour", "#2F6F6A"), cars=ln.get("cars", 10),
                    from_index=i, to_index=j,
                    from_en=a["name_en"], from_ja=a["name_ja"],
                    to_en=b["name_en"], to_ja=b["name_ja"],
                    stops=stops, seconds=max(secs, 60),
-                   centrality=self.leg_centrality(line_id, i, j))
+                   centrality=self.leg_centrality(line_id, i, j),
+                   toward_cbd=toward_cbd,
+                   from_is_terminus=(i == 1 or i == n_stations),
+                   bottleneck=self.leg_bottleneck(line_id, i, j))
 
     def routes(self, origin: str, dest: str, max_routes: int = 4) -> List[Itinerary]:
         starts = [n for n in self.station_nodes(origin) if self.line_allowed(n[0])]

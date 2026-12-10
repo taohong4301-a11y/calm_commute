@@ -131,8 +131,24 @@ def plan(origin: str, dest: str, deadline: datetime, profile: Profile,
             relaxed.append("depart_shift")
 
     scored: List[Scored] = []
+    live_client = None
+    if config.live_mode():
+        from . import odpt
+        live_client = odpt.get_client()
+
     for it in routes:
-        for dep in departures:
+        route_deps = departures
+        if live_client and it.legs and departures:
+            first_leg = it.legs[0]
+            st_meta = net._by_line_index.get((first_leg.line_id, first_leg.from_index), {})
+            odpt_st = st_meta.get("odpt_station")
+            if odpt_st:
+                live_deps = live_client.departure_times(
+                    first_leg.line_id, odpt_st,
+                    departures[0], departures[-1], weekend=weekend)
+                if live_deps:
+                    route_deps = live_deps
+        for dep in route_deps:
             s = score(it, dep, profile, model, weekend, live_delays, deadline=deadline)
             if s.arrive <= deadline - timedelta(minutes=ARRIVE_BUFFER_MIN):
                 scored.append(s)
@@ -239,6 +255,7 @@ def describe(s: Scored, tag: str, key: str,
         "components": s.components,
         "legs": [
             {
+                "line_id": l.leg.line_id,
                 "line": l.leg.line_name_en,
                 "line_ja": l.leg.line_name_ja,
                 "colour": l.leg.line_colour,
@@ -246,6 +263,7 @@ def describe(s: Scored, tag: str, key: str,
                 "to": l.leg.to_en, "to_ja": l.leg.to_ja,
                 "stops": l.leg.stops,
                 "minutes": int(round(l.leg.seconds / 60.0)),
+                "toward_cbd": round(l.leg.toward_cbd, 3),
                 "car": l.car, "cars": l.leg.cars,
                 "crowding": round(l.crowding, 3),
                 "seat_chance": round(l.seat_chance, 3),

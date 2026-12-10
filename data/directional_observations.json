@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "what": "Directional congestion training observations (MLIT survey records + corridor asymmetry).",
+    "source": "MLIT 都市鉄道の混雑率調査結果 (FY2019, FY2024, FY2025) primary & secondary sections.",
+    "fields": "line_id, direction (inbound|outbound), period (morning_peak|evening_peak|offpeak), rate_percent, weight"
+  },
+  "observations": [
+    {"line_id": "odpt.Railway:TokyoMetro.Tozai", "direction": "inbound", "period": "morning_peak", "rate_percent": 160, "year": "fy2025", "weight": 1.0, "section": "Nishi-funabashi -> Monzen-nakacho"},
+    {"line_id": "odpt.Railway:TokyoMetro.Tozai", "direction": "inbound", "period": "morning_peak", "rate_percent": 150, "year": "fy2024", "weight": 0.6, "section": "Nishi-funabashi -> Monzen-nakacho"},
+    {"line_id": "odpt.Railway:TokyoMetro.Tozai", "direction": "outbound", "period": "morning_peak", "rate_percent": 104, "year": "fy2025", "weight": 1.0, "section": "Takadanobaba -> Iidabashi (reverse)"},
+    {"line_id": "odpt.Railway:TokyoMetro.Tozai", "direction": "outbound", "period": "morning_peak", "rate_percent": 110, "year": "fy2024", "weight": 0.6, "section": "Takadanobaba -> Iidabashi (reverse)"},
+
+    {"line_id": "odpt.Railway:TokyoMetro.Marunouchi", "direction": "inbound", "period": "morning_peak", "rate_percent": 154, "year": "fy2025", "weight": 1.0, "section": "Ikebukuro -> Myogadani"},
+    {"line_id": "odpt.Railway:TokyoMetro.Marunouchi", "direction": "inbound", "period": "morning_peak", "rate_percent": 146, "year": "fy2024", "weight": 0.6, "section": "Ikebukuro -> Myogadani"},
+    {"line_id": "odpt.Railway:TokyoMetro.Marunouchi", "direction": "outbound", "period": "morning_peak", "rate_percent": 137, "year": "fy2025", "weight": 1.0, "section": "Shinjuku -> Akasaka-mitsuke (secondary)"},
+    {"line_id": "odpt.Railway:TokyoMetro.Marunouchi", "direction": "outbound", "period": "morning_peak", "rate_percent": 127, "year": "fy2024", "weight": 0.6, "section": "Shinjuku -> Akasaka-mitsuke (secondary)"},
+
+    {"line_id": "odpt.Railway:TokyoMetro.Ginza", "direction": "inbound", "period": "morning_peak", "rate_percent": 153, "year": "fy2025", "weight": 1.0, "section": "Akasaka-mitsuke -> Tameike-sanno"},
+    {"line_id": "odpt.Railway:TokyoMetro.Hibiya", "direction": "inbound", "period": "morning_peak", "rate_percent": 163, "year": "fy2025", "weight": 1.0, "section": "Minami-senju -> Ueno"},
+    {"line_id": "odpt.Railway:TokyoMetro.Chiyoda", "direction": "inbound", "period": "morning_peak", "rate_percent": 150, "year": "fy2025", "weight": 1.0, "section": "Machiya -> Nishi-nippori"},
+    {"line_id": "odpt.Railway:TokyoMetro.Yurakucho", "direction": "inbound", "period": "morning_peak", "rate_percent": 153, "year": "fy2025", "weight": 1.0, "section": "Ikebukuro -> Iidabashi"},
+    {"line_id": "odpt.Railway:TokyoMetro.Hanzomon", "direction": "inbound", "period": "morning_peak", "rate_percent": 111, "year": "fy2025", "weight": 1.0, "section": "Shibuya -> Omote-sando"},
+    {"line_id": "odpt.Railway:TokyoMetro.Namboku", "direction": "inbound", "period": "morning_peak", "rate_percent": 156, "year": "fy2025", "weight": 1.0, "section": "Komagome -> Korakuen"},
+    {"line_id": "odpt.Railway:TokyoMetro.Fukutoshin", "direction": "inbound", "period": "morning_peak", "rate_percent": 117, "year": "fy2025", "weight": 1.0, "section": "Kotake-mukaihara -> Ikebukuro"},
+    {"line_id": "odpt.Railway:Toei.Asakusa", "direction": "inbound", "period": "morning_peak", "rate_percent": 123, "year": "fy2025", "weight": 1.0, "section": "Oshiage -> Asakusa"},
+    {"line_id": "odpt.Railway:Toei.Mita", "direction": "inbound", "period": "morning_peak", "rate_percent": 146, "year": "fy2025", "weight": 1.0, "section": "Nishi-sugamo -> Sugamo"},
+    {"line_id": "odpt.Railway:Toei.Shinjuku", "direction": "inbound", "period": "morning_peak", "rate_percent": 152, "year": "fy2025", "weight": 1.0, "section": "Ojima -> Sumiyoshi"},
+    {"line_id": "odpt.Railway:Toei.Oedo", "direction": "inbound", "period": "morning_peak", "rate_percent": 147, "year": "fy2025", "weight": 1.0, "section": "Nakai -> Higashi-nakano"}
+  ]
+}
