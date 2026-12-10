@@ -38,7 +38,9 @@ if [[ "$TOTAL_MB" -lt 900 ]]; then
 fi
 
 # Small instances have no swap, which is what actually kills the build.
-if [[ "$(swapon --show --noheadings | wc -l)" -eq 0 && "$TOTAL_MB" -lt 2000 ]]; then
+SWAP_MB=$(awk '/SwapTotal/ {printf "%d", $2/1024}' /proc/meminfo)
+say "Swap currently configured: ${SWAP_MB} MB"
+if [[ "$SWAP_MB" -lt 512 && "$TOTAL_MB" -lt 2000 && ! -f /swapfile ]]; then
   say "Adding a 2 GB swap file (no swap configured, and RAM is tight)"
   sudo fallocate -l 2G /swapfile 2>/dev/null || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048
   sudo chmod 600 /swapfile
@@ -82,8 +84,17 @@ else
   sudo mkdir -p "$APP_DIR/cache"
   sudo chown -R calm:calm "$APP_DIR/cache"
 
-  say "Installing the systemd service"
-  sudo cp deploy/calm-commute.service /etc/systemd/system/
+  # Size the service to the box. Each uvicorn worker loads the whole network
+  # graph, so two of them on a 512 MB instance is how you get an OOM kill.
+  if   [[ "$TOTAL_MB" -lt 700  ]]; then WORKERS=1; MEMMAX=300M
+  elif [[ "$TOTAL_MB" -lt 1200 ]]; then WORKERS=1; MEMMAX=600M
+  elif [[ "$TOTAL_MB" -lt 2500 ]]; then WORKERS=2; MEMMAX=1G
+  else                                  WORKERS=3; MEMMAX=2G
+  fi
+  say "Installing the systemd service (${WORKERS} worker(s), MemoryMax=${MEMMAX})"
+
+  sed -e "s/--workers 2/--workers ${WORKERS}/"       -e "s/^MemoryMax=.*/MemoryMax=${MEMMAX}/"       deploy/calm-commute.service | sudo tee /etc/systemd/system/${SERVICE}.service >/dev/null
+
   sudo systemctl daemon-reload
   sudo systemctl enable --now "$SERVICE"
   sudo systemctl restart "$SERVICE"
