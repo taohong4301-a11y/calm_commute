@@ -297,18 +297,33 @@ function renderChart(res, picked) {
   const bars = res.chart.bars || [];
   const host = $('bars');
   if (!bars.length) { host.innerHTML = ''; return; }
-  const max = Math.max(...bars.map((b) => b.percent), 1);
+  const vals = bars.map((b) => b.percent);
+  const lo = Math.max(0, Math.min(...vals) - 5);
+  const hi = Math.max(...vals) + 5;
+  const span = Math.max(1, hi - lo);
   host.innerHTML = bars.map((b) => {
     const isPick = b.time === picked.depart;
-    const h = Math.max(4, Math.round((b.percent / max) * 100));
+    const h = Math.max(8, Math.round(((b.percent - lo) / span) * 100));
     const word = t()[b.band];
     return `<button class="barwrap" type="button" data-iso="${esc(b.time_iso)}"
+              data-time="${esc(b.time)}" data-arrive="${esc(b.arrive)}"
+              data-pct="${b.percent}" data-word="${esc(word)}"
               aria-pressed="${isPick}"
               title="${esc(b.time)} · ${esc(word)} ${b.percent}% · ${LANG === 'ja' ? '着' : 'arrive'} ${esc(b.arrive)}">
               <span class="sr">${esc(b.time)}, ${esc(word)}, ${b.percent} percent, arrive ${esc(b.arrive)}</span>
               <span class="bar ${esc(b.band)}" style="height:${h}%"></span>
             </button>`;
   }).join('');
+
+  host.querySelectorAll('.barwrap').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      host.querySelectorAll('.barwrap').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+      const arrWord = LANG === 'ja' ? '着' : LANG === 'zh' ? '到达' : 'arrive';
+      $('chartSub').textContent =
+        `${btn.dataset.time} → ${arrWord} ${btn.dataset.arrive} · ${btn.dataset.word} (${btn.dataset.pct}%)`;
+    });
+  });
 
   const step = Math.max(1, Math.floor(bars.length / 5));
   const ticks = bars.filter((_, i) => i % step === 0);

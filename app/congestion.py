@@ -206,13 +206,24 @@ class CongestionModel:
         reverse_ratio = (sec / peak) if (sec and peak > 0) else 0.68
         reverse_ratio = max(0.55, min(0.95, reverse_ratio))
 
-        # Morning rush (06:30-10:00): inbound (+toward_cbd) is peak; outbound is lighter
-        if 6.5 <= t_hours <= 10.0 and toward_cbd < 0:
-            blend = min(1.0, -toward_cbd)
+        def _window_weight(t: float, start: float, end: float, ramp: float = 0.5) -> float:
+            if t <= start or t >= end:
+                return 0.0
+            if t < start + ramp:
+                return (t - start) / ramp
+            if t > end - ramp:
+                return (end - t) / ramp
+            return 1.0
+
+        # Smoothly ramp directional asymmetry into/out of morning and evening rush
+        m_w = _window_weight(t_hours, 6.25, 10.25, ramp=0.5)
+        e_w = _window_weight(t_hours, 16.5, 21.5, ramp=0.5)
+
+        if m_w > 0 and toward_cbd < 0:
+            blend = min(1.0, -toward_cbd) * m_w
             return peak * (1.0 - blend * (1.0 - reverse_ratio))
-        # Evening rush (17:00-21:00): outbound (-toward_cbd) is heavier; inbound is lighter
-        if 17.0 <= t_hours <= 21.0 and toward_cbd > 0:
-            blend = min(1.0, toward_cbd)
+        if e_w > 0 and toward_cbd > 0:
+            blend = min(1.0, toward_cbd) * e_w
             return peak * (1.0 - blend * (1.0 - max(0.70, reverse_ratio)))
         return peak
 
